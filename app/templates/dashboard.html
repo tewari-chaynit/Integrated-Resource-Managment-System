@@ -1,0 +1,76 @@
+{% extends 'base.html' %}
+{% from 'icons.html' import icon %}
+{% block page_title %}Welcome back, {{ current_user.name.split(' ')[0] }}{% endblock %}
+{% block content %}
+<section class="dashboard-grid" aria-label="Campus overview">
+  <div class="dashboard-stats">
+    {% for key, label, glyph in [('resources', 'Resources', 'box'), ('pending', 'Pending requests', 'calendar'), ('maintenance', 'Open maintenance reports' if current_user.role == 'admin' else 'My reports', 'tool'), ('approved', 'Approved bookings', 'chart')] %}
+    <article class="stat-card">
+      <div class="stat-top"><span class="stat-icon">{{ icon(glyph) }}</span><span class="stat-label">{{ label }}</span></div>
+      <strong class="stat-value">{{ stats[key] }}</strong>
+      <small class="stat-trend">{{ '+' if trends[key] > 0 else '' }}{{ trends[key] }} vs previous 7 days</small>
+    </article>
+    {% endfor %}
+  </div>
+  <section class="surface dash-chart">
+    <div class="card-heading"><div><p class="eyebrow">Next 7 days</p><h2>Campus occupancy</h2></div><a href="{{ url_for('advanced.workspace') }}">Planning →</a></div>
+    <p class="chart-caption">Approved booking hours per day · {{ campus_zone }}</p>
+    <div class="occupancy-chart" role="img" aria-label="Approved booking hours over the next seven days">
+      {% for day in chart %}
+      <div class="occupancy-column" title="{{ day.date }} · {{ day.hours }} hours">
+        <span class="chart-value">{{ day.hours }}h</span><span class="chart-track"><i style="height:{{ day.height }}%"></i></span><small>{{ day.label }}</small>
+      </div>
+      {% endfor %}
+    </div>
+    <p class="live-caption" id="dashboard-live" aria-live="polite">Loading current occupancy.</p>
+  </section>
+  <aside class="surface dash-actions">
+    <div class="card-heading"><h2>Quick actions</h2></div>
+    <div class="quick-links">
+      <a href="{{ url_for('web.bookings') }}"><span class="stat-icon">{{ icon('calendar') }}</span><span>{{ 'Review bookings' if current_user.role == 'admin' else 'New booking' }}<small>Manage time slots</small></span><b>→</b></a>
+      <a href="{{ url_for('web.maintenance') }}"><span class="stat-icon">{{ icon('tool') }}</span><span>Report an issue<small>Flag a resource problem</small></span><b>→</b></a>
+      <a href="{{ url_for('advanced.workspace') }}"><span class="stat-icon">{{ icon('spark') }}</span><span>Open planning<small>Find available slots</small></span><b>→</b></a>
+      {% if current_user.role == 'admin' %}
+      <a href="{{ url_for('web.resources') }}"><span class="stat-icon">{{ icon('box') }}</span><span>Manage resources<small>Update campus inventory</small></span><b>→</b></a>
+      <a href="{{ url_for('web.team') }}"><span class="stat-icon">{{ icon('users') }}</span><span>Campus team<small>{{ team_count }} members</small></span><b>→</b></a>
+      {% endif %}
+    </div>
+  </aside>
+  <section class="surface dash-recent">
+    <div class="card-heading"><div><p class="eyebrow">Bookings</p><h2>Recent bookings</h2></div><a href="{{ url_for('web.bookings') }}">View all →</a></div>
+    {% if bookings %}
+    <div class="table-wrap"><table><thead><tr><th>Resource</th>{% if current_user.role == 'admin' %}<th>Requested by</th>{% endif %}<th>When</th><th>Status</th></tr></thead>
+    <tbody>{% for booking in bookings %}<tr>
+      <td><strong>{{ booking.resource.name }}</strong><small>{{ booking.resource.resource_type }}</small></td>
+      {% if current_user.role == 'admin' %}<td>{{ booking.user.name }}</td>{% endif %}
+      <td>{{ booking_datetime(booking).strftime('%d %b %Y') }}<small>{{ booking_datetime(booking).strftime('%H:%M') }}–{{ booking_datetime(booking, 'end').strftime('%H:%M') }} {{ campus_zone }}</small></td>
+      <td><span class="badge badge-{{ booking.status }}">{{ booking.status }}</span></td>
+    </tr>{% endfor %}</tbody></table></div>
+    {% else %}<div class="empty-state">{{ icon('calendar') }}<strong>No bookings yet</strong><a href="{{ url_for('web.bookings') }}">Open bookings →</a></div>{% endif %}
+  </section>
+  <aside class="surface dash-feed">
+    <div class="card-heading"><h2>Activity feed</h2><a href="{{ url_for('web.notifications') }}">View all →</a></div>
+    {% for item in feed %}
+    <div class="feed-item"><span class="feed-dot {{ 'unread' if not item.is_read }}"></span><div><strong>{{ item.title }}</strong><small>{{ local_datetime(item.created_at).strftime('%d %b, %H:%M') }} {{ campus_zone }}</small></div></div>
+    {% else %}<div class="empty-state">{{ icon('bell') }}<strong>No recent notifications</strong><a href="{{ url_for('web.notifications') }}">Open notifications →</a></div>{% endfor %}
+  </aside>
+  {% if current_user.role == 'admin' %}
+  <section class="surface dash-review">
+    <div class="card-heading"><div><p class="eyebrow">Approval queue</p><h2>Requests to review</h2></div><a href="{{ url_for('web.bookings') }}">All bookings →</a></div>
+    {% for booking in pending %}
+    <div class="approval-row"><div><strong>{{ booking.resource.name }}</strong><small>{{ booking.user.name }} · {{ booking_datetime(booking).strftime('%d %b') }} · {{ booking_datetime(booking).strftime('%H:%M') }} {{ campus_zone }}</small></div>
+    {% if booking.id in pending_bundles %}
+      <a class="button button-small" href="{{ url_for('advanced.workspace', tab='bundles') }}#bundle-list">Review bundle</a>
+    {% else %}
+      <form class="inline-form" method="post" action="{{ url_for('web.booking_action', booking_id=booking.id) }}">
+        <input type="hidden" name="return_to" value="dashboard">
+        <button class="button button-small button-primary" name="action" value="approve">Approve</button>
+        <button class="button button-small" name="action" value="reject" data-confirm-click="Reject this request?">Reject</button>
+      </form>
+    {% endif %}</div>
+    {% else %}<p class="planning-pad">No requests are waiting for review.</p>{% endfor %}
+  </section>
+  {% endif %}
+</section>
+<script src="{{ url_for('static', filename='js/occupancy.js') }}" defer></script>
+{% endblock %}

@@ -1,0 +1,15 @@
+IRMS local Compose verification
+Date: 2026-12-19
+
+Docker Compose version: 5.8.1
+Compose configuration: PASS
+  docker-compose --env-file .env.example config --quiet
+  Required database password supplied as a temporary placeholder.
+
+Compose build: BLOCKED
+  Build attempted using a clean staged project context.
+  Docker engine connection failed at the Windows named pipe.
+  No image was built.
+
+Hosted GitHub Actions: NOT RUN
+  The workspace has no Git repository metadata or configured remote.

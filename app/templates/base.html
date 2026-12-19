@@ -1,0 +1,107 @@
+{% from 'icons.html' import icon %}
+{% macro nav_item(endpoint, label, glyph, active, count=0, count_label='pending or unread') -%}
+<a href="{{ url_for(endpoint) }}" aria-label="{{ label }}{% if count %}, {{ count }} {{ count_label }}{% endif %}" title="{{ label }}" class="{% if request.endpoint in active %}active{% endif %}" {% if request.endpoint in active %}aria-current="page"{% endif %}>
+  <span class="nav-icon">{{ icon(glyph) }}</span><span class="nav-text">{{ label }}</span>
+  {% if count %}<span class="nav-badge">{{ count }}</span>{% endif %}
+</a>
+{%- endmacro %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{% if current_user.is_authenticated %}{{ self.page_title()|striptags|trim }}{% else %}IRMS{% endif %}{% endblock %} | College IRMS</title>
+  <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='favicon.svg') }}">
+  <link rel="manifest" href="{{ url_for('static', filename='manifest.webmanifest') }}">
+  <script src="{{ url_for('static', filename='js/theme.js') }}"></script>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/theme.css') }}">
+</head>
+<body data-campus-zone="{{ campus_zone }}" class="{% if current_user.is_authenticated %}has-app-shell{% else %}has-auth-shell{% endif %}">
+  {% include 'icon_sprite.html' %}
+  <div class="ambient ambient-one"></div><div class="ambient ambient-two"></div>
+  {% if current_user.is_authenticated %}
+  <header class="global-bar">
+    <button class="drawer-toggle" type="button" aria-label="Toggle navigation" aria-expanded="true" aria-controls="main-sidebar">{{ icon('menu') }} <span class="menu-label">Menu</span></button>
+    <a class="global-brand" href="{{ url_for('web.dashboard') }}"><span class="brand-mark">{{ icon('brand') }}</span><strong>IRMS</strong></a>
+    <form class="global-search" action="{{ url_for('web.search') }}" method="get" role="search">
+      <label class="visually-hidden" for="global-query">Search campus resources and bookings</label>
+      <input id="global-query" name="q" type="search" maxlength="100" placeholder="Search campus workspace" value="{{ request.args.get('q','') if request.endpoint == 'web.search' else '' }}">
+      <button type="submit" aria-label="Search">{{ icon('search') }}</button>
+    </form>
+      <button type="button" class="command-trigger button">Command palette <span aria-hidden="true">⌘ K</span></button>
+    <a class="bar-notifications" href="{{ url_for('web.notifications') }}" aria-label="Notifications, {{ nav_counts.unread }} unread">
+      <svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 20a2 2 0 0 0 4 0"/></svg>{% if nav_counts.unread %}<span class="nav-badge">{{ nav_counts.unread }}</span>{% endif %}
+    </a>
+    <details class="user-menu">
+      <summary><span class="avatar">{{ current_user.name[0] }}</span><span class="user-menu-name">{{ current_user.name }}</span> ▾</summary>
+      <div class="user-menu-panel">
+        <a href="{{ url_for('web.profile') }}">Profile</a>
+        <button type="button" class="theme-toggle" aria-pressed="false">Dark mode</button>
+        <a href="{{ url_for('web.logout') }}">Sign out</a>
+      </div>
+    </details>
+  </header>
+  <button class="drawer-backdrop" type="button" aria-label="Close navigation" hidden></button>
+  <aside class="sidebar app-sidebar" id="main-sidebar">
+    <div class="drawer-heading"><strong>Navigation</strong><button type="button" class="drawer-close" aria-label="Close navigation">×</button></div>
+    <nav id="main-nav" aria-label="Main navigation">
+      <div class="nav-label">Main</div>
+      {{ nav_item('web.dashboard','Dashboard','dashboard',['web.dashboard']) }}
+      {{ nav_item('web.notifications','Notifications','bell',['web.notifications','web.notification_read'],nav_counts.unread) }}
+      <div class="nav-label">Resources</div>
+      {{ nav_item('web.resources','Resources','box',['web.resources','web.resource_detail','web.edit_resource','web.delete_resource','advanced.scan','advanced.qr_label']) }}
+      {{ nav_item('web.bookings','Bookings','calendar',['web.bookings','web.booking_action','web.bookings_calendar'],nav_counts.bookings) }}
+      <div class="nav-label">Operations</div>
+      {{ nav_item('web.allocations','Allocations','arrows',['web.allocations','web.create_allocation_web','web.return_allocation_web','web.resolve_allocation_web']) }}
+      {{ nav_item('web.maintenance','Maintenance','tool',['web.maintenance','web.maintenance_status'],nav_counts.maintenance,'open reports') }}
+      <div class="nav-label">Planning</div>
+      {{ nav_item('advanced.workspace','Planning','spark',['advanced.workspace']) }}
+      {% if current_user.role == 'admin' %}
+      <div class="nav-label">Admin Only</div>
+      {{ nav_item('web.reports','Reports','chart',['web.reports']) }}
+      {{ nav_item('web.audit','Audit history','chart',['web.audit']) }}
+      {{ nav_item('web.team','Campus Team','users',['web.team']) }}
+      {{ nav_item('web.os_lab','OS Lab','chip',['web.os_lab']) }}
+      {% endif %}
+    </nav>
+    <a class="sidebar-profile" href="{{ url_for('web.profile') }}" title="My profile">
+      <span class="avatar">{{ current_user.name[0] }}</span>
+      <span class="sidebar-profile-text"><strong>{{ current_user.name }}</strong><small>{{ current_user.role|title }}</small></span>
+    </a>
+  </aside>
+  {% endif %}
+  <a class="skip-link" href="#main-content">Skip to content</a>
+  <main id="main-content" class="{% if current_user.is_authenticated %}app-main{% else %}auth-main{% endif %}">
+    {% if current_user.is_authenticated %}<div class="page-container">{% endif %}
+    {% if current_user.is_authenticated %}
+    <header class="page-heading">
+      <div>
+        {% if request.endpoint in ['web.resource_detail','web.edit_resource','advanced.scan'] %}
+        <nav class="breadcrumbs" aria-label="Breadcrumb">
+          <a href="{{ url_for('web.resources') }}">Resources</a><span>›</span>
+          {% if request.endpoint == 'web.resource_detail' %}<span aria-current="page">{{ resource.name }}</span>
+          {% else %}<a href="{{ url_for('web.resource_detail', resource_id=resource.id) }}">{{ resource.name }}</a><span>›</span><span aria-current="page">{{ 'Manage' if request.endpoint == 'web.edit_resource' else 'Check-in' }}</span>{% endif %}
+        </nav>
+        {% endif %}
+        <p class="eyebrow">{{ current_user.role|title }} workspace</p><h1>{% block page_title %}Dashboard{% endblock %}</h1>
+      </div>
+      <div class="topbar-date">{{ now().strftime('%a, %d %b') }}</div>
+    </header>
+    {% endif %}
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}<section class="flash-stack" aria-live="polite">{% for category, message in messages %}<div class="flash flash-{{ category }}">{{ message }}<button type="button" aria-label="Dismiss">×</button></div>{% endfor %}</section>{% endif %}
+    {% endwith %}
+    {% block content %}{% endblock %}
+    {% if current_user.is_authenticated %}</div>{% endif %}
+  </main>
+  {% if current_user.is_authenticated %}
+  <dialog class="command-palette" aria-label="Command palette">
+    <label>Search commands<input type="search" placeholder="Find a page or search campus"></label>
+    <div class="command-results"></div>
+    <a href="{{ url_for('web.scan_camera') }}">Scan QR label</a>
+    <button type="button" class="button command-close">Close</button>
+  </dialog>
+  {% endif %}
+  <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>

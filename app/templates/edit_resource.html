@@ -1,0 +1,27 @@
+{% extends 'base.html' %}
+{% block page_title %}Manage resource{% endblock %}
+{% block content %}
+<section class="content-stack">
+  <section class="form-card">
+    <div class="card-heading">
+      <div><p class="eyebrow">Campus inventory</p><h2>{{ resource.name }}</h2></div>
+      <a href="{{ url_for('web.resources') }}">← All resources</a>
+    </div>
+    <form method="post" class="form-grid">
+      <label>Name<input name="name" value="{{ resource.name }}" required></label>
+      <label>Type<input name="resource_type" value="{{ resource.resource_type }}" required></label>
+      <label>Campus location<select name="location_id" required>{% for loc in campus_locations %}<option value="{{ loc.id }}" {% if loc.id == resource.location_id %}selected{% endif %}>{{ loc.name }}</option>{% endfor %}</select></label>
+      <label>Capacity / quantity<input name="capacity" type="number" min="1" value="{{ resource.capacity }}" required></label>
+      <label>Status<select name="status">{% for status in ['available','busy','maintenance','damaged','lost'] %}{% if status in ['available','busy','maintenance'] or status == resource.status %}<option value="{{ status }}" {% if status == resource.status %}selected{% endif %}>{{ status|title }}</option>{% endif %}{% endfor %}</select></label>
+      <div class="form-action"><button class="button button-primary">Save changes</button></div>
+    </form>
+  </section>
+  <section class="form-card">
+    <div class="card-heading"><div><p class="eyebrow">Inventory management</p><h2>Retire resource</h2></div></div>
+    <p class="muted">Retirement preserves history. Resolve future bookings and active allocations first.</p>
+    <form method="post" action="{{ url_for('web.delete_resource', resource_id=resource.id) }}" data-confirm="Retire this resource?">
+      <button class="button danger-text">Retire resource</button>
+    </form>
+  </section>
+</section>
+{% endblock %}

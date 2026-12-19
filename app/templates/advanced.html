@@ -1,0 +1,172 @@
+{% extends 'base.html' %}
+{% block page_title %}Resource planning{% endblock %}
+{% block content %}
+<section class="content-stack" id="planning" data-admin="{{ 'true' if current_user.role == 'admin' else 'false' }}">
+  <section class="hero-card">
+    <div class="hero-copy"><p class="eyebrow">Planning workspace</p><h2>Coordinate resources across campus</h2><p>Find available slots, join a waitlist, and reserve resources together.</p></div>
+  </section>
+  <nav class="planning-tabs" aria-label="Planning sections">
+    {% for tab in planning_tabs %}
+    <a href="{{ url_for('advanced.workspace', tab=tab) }}" class="{{ 'selected' if selected_tab == tab else '' }}" {% if selected_tab == tab %}aria-current="page"{% endif %}>{{ {'map':'Campus Map','labels':'QR Labels','forecast':'Forecast','timetable':'Timetable','availability':'Availability','waitlist':'Waitlist','bundles':'Bundles'}[tab] }}</a>
+    {% endfor %}
+  </nav>
+{% if "availability" in planning_tabs %}
+<section class="planning-panel content-stack" {% if selected_tab != "availability" %}hidden{% endif %}>
+  <section class="table-card"><div class="card-heading"><h2>Live occupancy</h2><span class="hint" id="live-time">Connecting</span></div><p class="planning-pad" id="live-stats"></p></section>
+  <section class="form-card">
+    <div class="card-heading"><h2>Find a slot or join the waitlist</h2></div>
+    <form class="form-grid" data-endpoint="/api/advanced/recommendations">
+      <label>Resource<select name="resource_id">{% for r in resources %}<option value="{{ r.id }}">{{ r.name }}</option>{% endfor %}</select></label>
+      <label>Date<input type="date" name="booking_date" min="{{ today }}" required></label>
+      <label>Start ({{ campus_zone }})<input type="time" name="start_time" required></label>
+      <label>End ({{ campus_zone }})<input type="time" name="end_time" required></label>
+        {% if current_user.role == 'admin' %}<label>Priority<select name="priority">{% for p in range(1,6) %}<option value="{{ p }}" {% if p == 3 %}selected{% endif %}>{{ p }}</option>{% endfor %}</select></label>{% else %}<p class="hint">Priority is assigned by your campus role.</p>{% endif %}
+      <button class="button button-primary">Find alternatives</button>
+      <button class="button" type="button" data-submit-to="/api/advanced/waitlist">Join waitlist</button>
+    </form>
+    <pre class="planning-result" aria-live="polite"></pre>
+  </section>
+</section>
+{% endif %}
+{% if "waitlist" in planning_tabs %}
+<section class="planning-panel content-stack" {% if selected_tab != "waitlist" %}hidden{% endif %}>
+  <section class="form-card">
+    <div class="card-heading"><div><p class="eyebrow">New entry</p><h2>Join the waitlist</h2></div></div>
+    <p class="planning-pad">If the slot is free, it is assigned immediately. Otherwise you remain on the waitlist until it becomes available. Promotion uses priority scheduling with aging, so older requests gradually move ahead.</p>
+    <form class="form-grid" data-endpoint="/api/advanced/waitlist" data-waitlist-form>
+      <label>Resource<select name="resource_id" required><option value="">Choose a resource</option>{% for r in resources %}<option value="{{ r.id }}">{{ r.name }} · {{ r.location }}</option>{% endfor %}</select></label>
+      <label>Date<input type="date" name="booking_date" min="{{ today }}" required></label>
+      <label>Start ({{ campus_zone }})<input type="time" name="start_time" required></label>
+      <label>End ({{ campus_zone }})<input type="time" name="end_time" required></label>
+        {% if current_user.role == 'admin' %}<label>Priority<select name="priority">{% for p in range(1,6) %}<option value="{{ p }}" {% if p == 3 %}selected{% endif %}>{{ p }}</option>{% endfor %}</select></label>{% else %}<p class="hint">Priority is assigned by your campus role.</p>{% endif %}
+      <button class="button button-primary">Join waitlist</button>
+    </form>
+    <div class="planning-result" aria-live="polite"></div>
+  </section>
+  <section class="table-card"><div class="card-heading"><h2>Your waitlist</h2><button class="button" data-load="/api/advanced/waitlist">Refresh</button></div><div class="planning-pad" id="waitlist-result" aria-live="polite"></div></section>
+</section>
+{% endif %}
+{% if "bundles" in planning_tabs %}
+<section class="planning-panel content-stack" {% if selected_tab != "bundles" %}hidden{% endif %}>
+  <section class="form-card">
+    <div class="card-heading"><h2>Multi-resource booking</h2></div>
+    <form class="form-grid" data-endpoint="/api/advanced/bundles">
+      <label>Resources<select name="resource_ids" multiple required>{% for r in resources %}<option value="{{ r.id }}">{{ r.name }}</option>{% endfor %}</select></label>
+      <label>Date<input type="date" name="booking_date" required></label>
+      <label>Start ({{ campus_zone }})<input type="time" name="start_time" required></label>
+      <label>End ({{ campus_zone }})<input type="time" name="end_time" required></label>
+      <button class="button button-primary">Request bundle</button>
+    </form>
+    <pre class="planning-result" aria-live="polite"></pre>
+    <button class="button" data-load="/api/advanced/bundles">Show bundles</button>
+    <div id="bundle-list"></div>
+  </section>
+</section>
+{% endif %}
+{% if "map" in planning_tabs %}
+<section class="planning-panel content-stack" {% if selected_tab != "map" %}hidden{% endif %}>
+  <section class="table-card"><div class="card-heading"><h2>Campus map</h2><span class="hint">Select a location</span></div>
+    <div id="campus-map" class="campus-map" {% if has_map_image %}style="background-image:url('{{ url_for('advanced.map_image') }}');background-size:100% 100%"{% endif %}></div><p class="planning-pad" id="map-detail" aria-live="polite"></p>
+  </section>
+{% if current_user.role == 'admin' %}
+  <section class="form-card"><h2>Campus map image</h2>
+    <form method="post" action="{{ url_for('advanced.map_image') }}" enctype="multipart/form-data" class="form-grid">
+      <label>PNG or JPEG, up to 5 MB<input type="file" name="image" accept="image/png,image/jpeg" required></label>
+      <button class="button button-primary">Upload map</button>
+    </form>
+    <p class="hint">Drag a location pin to update its position, or enter coordinates below.</p>
+  </section>
+  <section class="form-card"><div class="card-heading"><h2>Place a campus location</h2></div>
+    <form class="form-grid" data-endpoint="/api/advanced/map">
+      <label>Location name<input name="name" required placeholder="Block A"></label>
+      <label>X (%)<input type="number" name="x" min="0" max="100" required></label>
+      <label>Y (%)<input type="number" name="y" min="0" max="100" required></label>
+      <button class="button button-primary">Save location</button>
+    </form><pre class="planning-result" aria-live="polite"></pre>
+  </section>
+{% endif %}
+</section>
+{% endif %}
+{% if "labels" in planning_tabs %}
+<section class="planning-panel content-stack" {% if selected_tab != "labels" %}hidden{% endif %}>
+  <section class="table-card"><div class="card-heading"><h2>Resource labels</h2></div>
+    <div class="planning-pad">{% for r in resources %}<p><a href="{{ url_for('advanced.scan', resource_id=r.id) }}">{{ r.name }}</a> · <a href="{{ url_for('advanced.qr_label', resource_id=r.id) }}">Printable QR label</a></p>{% endfor %}</div>
+  </section>
+</section>
+{% endif %}
+{% if "forecast" in planning_tabs %}
+<section class="planning-panel content-stack" {% if selected_tab != "forecast" %}hidden{% endif %}>
+  <section class="table-card"><div class="card-heading"><h2>Demand forecast and maintenance</h2><button class="button" data-load="/api/advanced/insights">Refresh</button></div>
+    <p class="planning-pad">Forecasts use weekday-adjusted historical trends. Maintenance scores are indicators for review.</p>
+    <div class="planning-pad" id="insights-result">
+      <p>{{ initial_insights.method }}</p>
+      <p>Forecast scale · 0–{{ initial_insights.forecast_scale }} hours per day</p>
+      <p>Peak hours ({{ campus_zone }}) · {% for peak in initial_insights.peak_hours[:5] %}{{ '%02d:00'|format(peak.hour) }}{% if not loop.last %}, {% endif %}{% else %}No history yet{% endfor %}</p>
+      {% for resource in initial_insights.resources %}
+      <article class="forecast-card">
+        <h3>{{ resource.name }}</h3>
+        <p>{{ resource.booked_hours }} booked hours · {{ resource.utilization_percent }}% of operating hours · Backtest MAE {{ resource.backtest_mae }}h · Moving average MAE {{ resource.moving_average_mae }}h · Maintenance indicator {{ resource.maintenance_risk }}/100</p>
+        <div class="forecast-bars">{% for day in resource.forecast %}
+          <div><small>{{ day.date[5:] }}</small><span class="forecast-track" role="img" aria-label="{{ day.date }}: {{ day.hours }} forecast hours"><i style="height:{{ day.hours / initial_insights.forecast_scale * 100 }}%"></i></span><small>{{ day.hours }}h</small></div>
+        {% endfor %}</div>
+      </article>
+      {% else %}<p>No resources are available for forecasting yet.</p>{% endfor %}
+    </div>
+  </section>
+</section>
+{% endif %}
+{% if "timetable" in planning_tabs %}
+<section class="planning-panel content-stack" {% if selected_tab != "timetable" %}hidden{% endif %}>
+  <section class="form-card"><div class="card-heading"><h2>Timetable generator</h2></div>
+    <form class="planning-timetable" data-endpoint="/api/advanced/timetables" data-timetable>
+      <label>Plan name<input name="name" required placeholder="e.g. First-year laboratory schedule"></label>
+      <label>Search method<select name="optimized"><option value="true">Bounded backtracking</option><option value="false">Greedy</option></select></label>
+      <h3>Breaks (optional)</h3>
+      <div data-break-rows></div>
+      <button type="button" class="button" data-add-constraint="break">Add break</button>
+      <h3>Faculty availability (optional)</h3>
+      <div data-faculty-rows></div>
+      <button type="button" class="button" data-add-constraint="faculty">Add availability window</button>
+      <h3>Sessions to schedule</h3>
+      <div data-session-rows></div>
+      <button type="button" class="button" data-add-session>Add session</button>
+      <h3>Available time slots ({{ campus_zone }})</h3>
+      <div data-slot-rows></div>
+      <button type="button" class="button" data-add-slot>Add time slot</button>
+      <div><button class="button button-primary">Generate plan</button></div>
+      <template data-session-template>
+        <div class="planning-row">
+          <label>Cohort<input data-field="cohort" required placeholder="e.g. Year 1"></label>
+          <label>Resource type<select data-field="resource_type" required>{% for type in resource_types %}<option>{{ type }}</option>{% endfor %}</select></label>
+          <label>Minimum capacity<input data-field="capacity" type="number" min="1" value="1" required></label>
+          <label>Faculty (optional)<input data-field="faculty"></label>
+          <label>Preferred resource ID (optional)<input data-field="preferred_resource_id" type="number" min="1"></label>
+          <button type="button" class="button" data-remove-row>Remove</button>
+        </div>
+      </template>
+      <template data-slot-template>
+        <div class="planning-row">
+          <label>Date<input data-field="booking_date" type="date" required></label>
+          <label>Start<input data-field="start_time" type="time" value="09:00" required></label>
+          <label>End<input data-field="end_time" type="time" value="10:00" required></label>
+          <button type="button" class="button" data-remove-row>Remove</button>
+        </div>
+      </template>
+      <template data-constraint-template>
+        <div class="planning-row">
+          <label data-faculty-name>Faculty<input data-field="faculty"></label>
+          <label>Date<input data-field="booking_date" type="date" required></label>
+          <label>Start<input data-field="start_time" type="time" value="09:00" required></label>
+          <label>End<input data-field="end_time" type="time" value="10:00" required></label>
+          <button type="button" class="button" data-remove-row>Remove</button>
+        </div>
+      </template>
+    </form>
+    <pre class="planning-result" aria-live="polite"></pre>
+    <button class="button" data-load="/api/advanced/timetables">Show plans</button><div id="plan-list"></div>
+  </section>
+</section>
+{% endif %}
+</section>
+<script src="{{ url_for('static', filename='js/planning.js') }}" defer></script>
+{% endblock %}

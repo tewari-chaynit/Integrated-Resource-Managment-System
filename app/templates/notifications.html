@@ -1,0 +1,10 @@
+{% extends 'base.html' %}
+{% block page_title %}Notifications{% endblock %}
+{% block content %}
+<section class="content-stack">
+  <section class="table-card">
+    <div class="card-heading"><div><p class="eyebrow">Activity center</p><h2>Your notifications <span class="count">{{ notifications|length }}</span></h2></div></div>
+    {% if notifications %}<div class="notification-list">{% for notification in notifications %}<article class="notification-item {% if not notification.is_read %}unread{% endif %}"><div><span class="eyebrow">{{ notification.notification_type.replace('_', ' ') }}</span><h3>{{ notification.title }}</h3><p>{{ notification.message }}</p><small>{{ local_datetime(notification.created_at).strftime('%d %b %Y, %H:%M') }} {{ campus_zone }}</small></div>{% if not notification.is_read %}<form method="post" action="{{ url_for('web.notification_read', notification_id=notification.id) }}"><button class="button button-small button-ghost">Mark read</button></form>{% else %}<span class="muted">Read</span>{% endif %}</article>{% endfor %}</div>{% else %}<div class="empty-state">You have no notifications.</div>{% endif %}
+  </section>
+</section>
+{% endblock %}

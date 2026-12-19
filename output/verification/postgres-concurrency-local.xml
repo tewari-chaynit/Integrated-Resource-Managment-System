@@ -1,0 +1,1 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="0" skipped="0" tests="1" time="0.966" timestamp="2026-12-19T02:32:23.809530+05:30" hostname="LAPTOP-chaynit"><testcase classname="tests.test_postgres_concurrency" name="test_simultaneous_approvals" time="0.913" /></testsuite></testsuites>

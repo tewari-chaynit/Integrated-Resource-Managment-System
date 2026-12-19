@@ -1,0 +1,15 @@
+The dashboard summarizes campus resources, open maintenance reports, and pending requests. Administrators can review requests here.
+
+The resource inventory lists campus rooms and equipment. Open a resource to inspect its details and request a time slot.
+
+The booking calendar displays reservations by campus date. Select a day to inspect the associated bookings.
+
+The waitlist records requests for occupied slots. When a slot becomes available, eligible requests can be promoted in priority and age order.
+
+The campus map connects location pins with resources. Administrators can update the image and pin positions.
+
+The forecast estimates future demand from historical bookings. Its holdout comparison reports mean absolute error against a moving average.
+
+Reports summarize booking outcomes, resource utilization, and late returns. The date filters and export controls support operational review.
+
+The operating systems lab illustrates scheduling and resource safety. A Gantt chart makes the simulated execution order visible.

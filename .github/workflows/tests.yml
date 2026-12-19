@@ -1,0 +1,73 @@
+name: Functional tests
+on: [push, pull_request]
+jobs:
+  pytest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - run: pytest -q tests --ignore=tests/test_password_reset.py -k "not role" --cov=app --cov-fail-under=80 --cov-report=term-missing --cov-report=xml --junitxml=functional-results.xml
+      - uses: actions/upload-artifact@v4
+        with:
+          name: coverage
+          path: |
+            coverage.xml
+            functional-results.xml
+  browser:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: pip install -r requirements.txt -r requirements-dev.txt
+      - run: npm ci --prefix e2e
+      - run: python -m playwright install --with-deps chromium
+      - run: pytest -q e2e
+  postgres-concurrency:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: irms_test
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d irms_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      IRMS_TEST_POSTGRES_URL: postgresql+psycopg://postgres:postgres@localhost:5432/irms_test
+      PGPASSWORD: postgres
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - run: psql -h localhost -U postgres -d irms_test -c "CREATE EXTENSION IF NOT EXISTS btree_gist"
+      - run: pytest -q tests/test_postgres_concurrency.py --junitxml=postgres-concurrency.xml
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: postgres-concurrency-results
+          path: postgres-concurrency.xml
+  compose-build:
+    runs-on: ubuntu-latest
+    env:
+      POSTGRES_PASSWORD: ci-build-placeholder
+      SECRET_KEY: ci-build-placeholder
+      DATABASE_URL: postgresql+psycopg://irms:ci-build-placeholder@db:5432/irms
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker compose build

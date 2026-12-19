@@ -1,0 +1,82 @@
+{% extends 'base.html' %}
+{% from 'icons.html' import icon %}
+{% block page_title %}Resources{% endblock %}
+{% block content %}
+<section class="content-stack">
+  {% if current_user.role == 'admin' %}
+  <details class="surface add-resource">
+    <summary><span>{{ icon('box') }} Add a resource</span><b>+</b></summary>
+    <form method="post" class="form-grid">
+      <label>Name<input name="name" required placeholder="Resource name"></label>
+      <label>Type<input name="resource_type" required placeholder="e.g. Laboratory"></label>
+      <label>Campus location<select name="location_id" required><option value="">Select a location</option>{% for loc in campus_locations %}<option value="{{ loc.id }}">{{ loc.name }}</option>{% endfor %}</select></label>
+      <a class="hint" href="{{ url_for('advanced.workspace', tab='map') }}">Manage campus locations</a>
+      <label>Capacity / quantity<input name="capacity" type="number" min="1" value="1" required></label>
+      <label>Status<select name="status"><option value="available">Available</option><option value="busy">Busy</option><option value="maintenance">Maintenance</option></select></label>
+      <button class="button button-primary">Add resource</button>
+    </form>
+  </details>
+  {% endif %}
+  <section class="surface inventory-surface">
+    <div class="card-heading"><div><p class="eyebrow">Campus inventory</p><h2>All resources <span class="count">{{ total }}</span></h2></div>
+      <nav class="view-toggle" aria-label="Resource view">
+        {% for v in ['grid','table'] %}<a class="{{ 'selected' if view == v }}" href="{{ url_for('web.resources', view=v, type=selected_type, location=selected_location, status=selected_status, q=query) }}">{{ v|title }}</a>{% endfor %}
+      </nav>
+    </div>
+    <form method="get" class="inventory-filters">
+      <input type="hidden" name="view" value="{{ view }}">
+      <label>Search<input name="q" type="search" value="{{ query }}" placeholder="Name or location"></label>
+      <label>Type<select name="type"><option value="">All types</option>{% for t in resource_types %}<option {% if t == selected_type %}selected{% endif %}>{{ t }}</option>{% endfor %}</select></label>
+      <label>Location<select name="location"><option value="">All locations</option>{% for loc in locations %}<option {% if loc == selected_location %}selected{% endif %}>{{ loc }}</option>{% endfor %}</select></label>
+      <label>Status<select name="status"><option value="">All statuses</option>{% for st in ['available','busy','maintenance','damaged','lost'] %}<option value="{{ st }}" {% if st == selected_status %}selected{% endif %}>{{ st|title }}</option>{% endfor %}</select></label>
+      <button class="button button-primary">Apply filters</button><a class="button" href="{{ url_for('web.resources', view=view) }}">Clear</a>
+    </form>
+    <div class="saved-filters"><button type="button" class="button" id="save-resource-filter">Save filters</button>
+      <button type="button" class="button" id="load-resource-filter">Load saved filters</button>
+      <span class="hint" id="filter-feedback" aria-live="polite"></span></div>
+    <div class="filter-chips" aria-label="Quick resource filters">
+      <div class="filter-group"><span>Availability</span>
+        {% for st in ['available','busy','maintenance'] %}<a class="filter-chip {{ 'selected' if st == selected_status }}" href="{{ url_for('web.resources', view=view, type=selected_type, location=selected_location, status='' if st == selected_status else st, q=query) }}">{{ st|title }}</a>{% endfor %}
+      </div>
+      <div class="filter-group"><span>Type</span>
+        {% for t in resource_types %}<a class="filter-chip {{ 'selected' if t == selected_type }}" href="{{ url_for('web.resources', view=view, type='' if t == selected_type else t, location=selected_location, status=selected_status, q=query) }}">{{ t }}</a>{% endfor %}
+      </div>
+      <details class="location-chips"><summary>Location filters</summary><div class="filter-group">
+        {% for loc in locations %}<a class="filter-chip {{ 'selected' if loc == selected_location }}" href="{{ url_for('web.resources', view=view, type=selected_type, location='' if loc == selected_location else loc, status=selected_status, q=query) }}">{{ loc }}</a>{% endfor %}
+      </div></details>
+    </div>
+    {% if resources and view == 'grid' %}
+    <div class="resource-grid">
+      {% for r in resources %}
+      <article class="resource-card">
+        <div class="resource-card-top"><span class="stat-icon">{{ icon('box') }}</span><span class="badge badge-{{ r.status }}">{{ r.status }}</span></div>
+        <h3><a href="{{ url_for('web.resource_detail', resource_id=r.id) }}">{{ r.name }}</a></h3>
+        <p>{{ r.resource_type }} · {{ r.location }}</p><small>Capacity {{ r.capacity }}</small>
+        <div class="resource-actions"><a class="button" href="{{ url_for('web.resource_detail', resource_id=r.id) }}">Details</a>
+          {% if r.status not in ['maintenance','damaged','lost','retired'] %}<a class="button button-primary" href="{{ url_for('web.bookings', resource_id=r.id) }}">Book</a>{% endif %}
+          {% if current_user.role == 'admin' %}<a class="button" href="{{ url_for('web.edit_resource', resource_id=r.id) }}">Manage</a>{% endif %}
+        </div>
+      </article>
+      {% endfor %}
+    </div>
+    {% elif resources %}
+    <div class="table-wrap resource-table"><table><thead><tr><th>Resource</th><th>Location</th><th>Capacity</th><th>Status</th><th>Actions</th></tr></thead>
+    <tbody>{% for r in resources %}<tr>
+      <td><a href="{{ url_for('web.resource_detail', resource_id=r.id) }}"><strong>{{ r.name }}</strong><small>{{ r.resource_type }}</small></a></td>
+      <td>{{ r.location }}</td><td>{{ r.capacity }}</td><td><span class="badge badge-{{ r.status }}">{{ r.status }}</span></td>
+      <td><details class="row-actions"><summary aria-label="Actions for {{ r.name }}">⋯</summary><div>
+        <a href="{{ url_for('web.resource_detail', resource_id=r.id) }}">Details</a>
+        {% if r.status not in ['maintenance','damaged','lost','retired'] %}<a href="{{ url_for('web.bookings', resource_id=r.id) }}">Book</a>{% endif %}
+        {% if current_user.role == 'admin' %}<a href="{{ url_for('web.edit_resource', resource_id=r.id) }}">Manage</a>{% endif %}
+      </div></details></td>
+    </tr>{% endfor %}</tbody></table></div>
+    {% else %}<div class="empty-state">{{ icon('box') }}<strong>No matching resources</strong><a href="{{ url_for('web.resources') }}">Clear filters</a></div>{% endif %}
+    <nav class="pagination" aria-label="Resource pages">
+      <span>Page {{ page }} of {{ pages }} · {{ total }} resources</span>
+      {% for n, label in [(page-1,'Previous'),(page+1,'Next')] %}
+        {% if 1 <= n <= pages %}<a class="button" href="{{ url_for('web.resources', page=n, view=view, type=selected_type, location=selected_location, status=selected_status, q=query) }}">{{ label }}</a>{% endif %}
+      {% endfor %}
+    </nav>
+  </section>
+</section>
+{% endblock %}

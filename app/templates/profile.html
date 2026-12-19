@@ -1,0 +1,9 @@
+{% extends 'base.html' %}
+{% block page_title %}My profile{% endblock %}
+{% block content %}
+<section class="form-card">
+  <p class="eyebrow">Campus account</p><h2>{{ current_user.name }}</h2>
+  <dl class="profile-details"><dt>Role</dt><dd>{{ current_user.role|title }}</dd><dt>College email</dt><dd>{{ current_user.email }}</dd></dl>
+  <a class="button" href="{{ url_for('web.bookings') }}">View bookings</a>
+</section>
+{% endblock %}

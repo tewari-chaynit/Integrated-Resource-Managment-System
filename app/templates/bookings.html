@@ -1,0 +1,75 @@
+{% extends 'base.html' %}
+{% block page_title %}Bookings{% endblock %}
+{% block content %}
+<nav class="view-toggle" aria-label="Booking view">
+  <a class="{{ 'selected' if view == 'list' else '' }}" href="{{ url_for('web.bookings') }}">List</a>
+  <a class="{{ 'selected' if view == 'calendar' else '' }}" href="{{ url_for('web.bookings', view='calendar') }}">Calendar</a>
+</nav>
+{% if view == 'calendar' %}
+  {% include 'calendar.html' %}
+{% else %}
+<section class="content-stack">
+  {% if current_user.role != 'admin' or selected_resource %}
+  <section class="form-card">
+    <div class="card-heading"><div><p class="eyebrow">New request</p><h2>Reserve a resource</h2></div><span class="hint">Requests require admin approval</span></div>
+    <form method="post" class="form-grid booking-form">
+      <label>Resource<select name="resource_id" required><option value="">Choose a resource</option>{% for resource in resources %}<option value="{{ resource.id }}" {% if resource.id == selected_resource %}selected{% endif %}>{{ resource.name }} · {{ resource.location }}</option>{% endfor %}</select></label>
+      <label>Date<input name="booking_date" type="date" min="{{ today }}" required></label>
+      <label>Start time ({{ campus_zone }})<input name="start_time" type="time" required></label>
+      <label>End time ({{ campus_zone }})<input name="end_time" type="time" required></label>
+      {% if current_user.role == 'admin' %}<label>Priority<select name="priority"><option value="3">3 – Normal</option><option value="1">1 – Urgent</option><option value="2">2 – High</option><option value="4">4 – Low</option><option value="5">5 – Flexible</option></select></label>
+      {% else %}<p class="hint">Priority is assigned from your role.</p>{% endif %}
+      <label>Repeat weekly<select name="repeat_weeks">{% for n in range(1,11) %}<option value="{{ n }}">{{ 'One booking' if n == 1 else n|string + ' weeks' }}</option>{% endfor %}</select></label>
+      <div class="form-action"><button class="button button-primary">Submit request <span>→</span></button></div>
+    </form>
+  </section>
+  {% endif %}
+  <section class="table-card">
+    <div class="card-heading"><div><p class="eyebrow">{% if current_user.role == 'admin' %}Approval queue{% else %}Your reservations{% endif %}</p><h2>{% if current_user.role == 'admin' %}All booking requests{% else %}Booking history{% endif %} <span class="count">{{ bookings|length }}</span></h2></div></div>
+    {% if bookings %}
+    {% if current_user.role == 'admin' %}<form id="bulk-bookings" method="post" action="{{ url_for('web.bulk_bookings') }}">
+      <button class="button" name="action" value="approve">Approve selected</button>
+      <button class="button" name="action" value="reject" data-confirm-click="Reject selected requests?">Reject selected</button>
+    </form>{% endif %}
+    <div class="table-wrap booking-table"><table>
+      <thead><tr><th>Resource</th>{% if current_user.role == 'admin' %}<th>Requested by</th>{% endif %}<th>When</th><th>Priority</th><th>Status</th><th class="align-right">Action</th></tr></thead>
+      <tbody>{% for booking in bookings %}<tr>
+        <td>{% if current_user.role == 'admin' and booking.status == 'pending' and booking.id not in bundle_ids %}
+          <input type="checkbox" form="bulk-bookings" name="booking_ids" value="{{ booking.id }}" aria-label="Select booking {{ booking.id }}">
+          {% endif %}<strong>{{ booking.resource.name }}</strong><small>{{ booking.resource.location }}</small></td>
+        {% if current_user.role == 'admin' %}<td><strong>{{ booking.user.name }}</strong><small>{{ booking.user.role|title }}</small></td>{% endif %}
+        <td>{{ booking_datetime(booking).strftime('%d %b %Y') }}<small>{{ booking_datetime(booking).strftime('%H:%M') }}–{{ booking_datetime(booking, 'end').strftime('%H:%M') }}</small></td>
+        <td><span class="priority priority-{{ booking.priority }}">P{{ booking.priority }}</span></td>
+        <td><span class="badge badge-{{ booking.status }}">{{ booking.status }}</span>{% if booking.review_note %}<small>{{ booking.review_note }}</small>{% endif %}</td>
+        <td class="align-right">
+          {% if booking.id in bundle_ids %}
+          <a class="button button-small" href="{{ url_for('advanced.workspace', tab='bundles') }}#bundle-list">Manage bundle #{{ bundle_ids[booking.id] }}</a>
+          {% elif current_user.role == 'admin' and booking.status == 'pending' %}
+          <details class="row-actions"><summary aria-label="Actions for {{ booking.resource.name }} booking {{ booking.id }}">⋯</summary>
+            <div><form method="post" action="{{ url_for('web.booking_action', booking_id=booking.id) }}">
+              <label>Review note<input name="note" placeholder="Optional note"></label>
+              {% if competing.get(booking.id) %}<p>{{ competing[booking.id]|length }} competing requests</p>
+              {% for rival in competing[booking.id] %}<small>{{ rival.user.name }} · {{ booking_datetime(rival).strftime('%H:%M') }}</small>{% endfor %}
+              <label><input type="checkbox" name="reject_competing" value="1"> Reject other individual requests</label>{% endif %}
+              <button name="action" value="approve">Approve</button>
+              <button name="action" value="reject" data-confirm-click="Reject this booking?">Reject</button>
+            </form></div>
+          </details>
+          {% elif (booking.user_id == current_user.id or current_user.role == 'admin') and booking.status in ['pending', 'approved'] %}
+          <details class="row-actions"><summary aria-label="Actions for {{ booking.resource.name }} booking {{ booking.id }}">⋯</summary>
+            <div>{% if booking.status == 'approved' %}
+              <a href="{{ url_for('web.booking_ics', booking_id=booking.id) }}">Export calendar</a>
+              {% if booking.user_id == current_user.id %}<a href="{{ url_for('advanced.scan', resource_id=booking.resource_id) }}">Check in</a>{% endif %}
+            {% endif %}<form method="post" action="{{ url_for('web.booking_action', booking_id=booking.id) }}" data-confirm="Cancel this booking?">
+              <button name="action" value="cancel">Cancel booking</button>
+            </form></div>
+          </details>
+          {% else %}<span class="muted">—</span>{% endif %}
+        </td>
+      </tr>{% endfor %}</tbody>
+    </table></div>
+    {% else %}<div class="empty-state">No booking requests yet.</div>{% endif %}
+  </section>
+</section>
+{% endif %}
+{% endblock %}

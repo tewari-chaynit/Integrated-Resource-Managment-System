@@ -1,0 +1,35 @@
+<section class="surface calendar-surface">
+  <div class="card-heading"><div><p class="eyebrow">Schedule view</p><h2>{{ month.strftime('%B %Y') }}</h2></div>
+    <nav class="calendar-controls" aria-label="Calendar months">
+      <a class="button" href="{{ url_for('web.bookings', view='calendar', month=previous.strftime('%Y-%m')) }}" aria-label="Previous month">←</a>
+      <a class="button" href="{{ url_for('web.bookings', view='calendar') }}">Today</a>
+      <a class="button" href="{{ url_for('web.bookings', view='calendar', month=following.strftime('%Y-%m')) }}" aria-label="Next month">→</a>
+    </nav>
+  </div>
+  <div class="calendar-layout">
+    <div class="calendar-scroll"><div class="calendar-grid">
+      {% for day in ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'] %}<div class="calendar-weekday">{{ day }}</div>{% endfor %}
+      {% for week in weeks %}{% for day in week %}
+      <div class="calendar-day {{ 'other-month' if day.month != month.month }} {{ 'is-today' if day == today }} {{ 'selected-day' if day == selected_day }}">
+        {% if day.month == month.month %}
+        <a class="day-link" href="{{ url_for('web.bookings', view='calendar', month=month.strftime('%Y-%m'), day=day.isoformat()) }}" aria-label="{{ day.strftime('%A, %d %B %Y') }}" {% if day == selected_day %}aria-current="date"{% endif %}>{{ day.day }}</a>
+        {% else %}<span class="day-link">{{ day.day }}</span>{% endif %}
+        {% for booking in events.get(day, []) %}
+        <a class="calendar-event badge-{{ booking.status }}" href="{{ url_for('web.resource_detail', resource_id=booking.resource_id) }}">
+          {{ booking_datetime(booking).strftime('%H:%M') }} · {{ booking.resource.name }}
+        </a>
+        {% endfor %}
+      </div>
+      {% endfor %}{% endfor %}
+    </div></div>
+    <aside class="day-details">
+      <p class="eyebrow">Day details</p><h3>{{ selected_day.strftime('%A, %d %b') }}</h3>
+      {% for booking in events.get(selected_day, []) %}
+      <div class="day-booking"><strong>{{ booking.resource.name }}</strong>
+        <small>{{ booking_datetime(booking).strftime('%H:%M') }}–{{ booking_datetime(booking, 'end').strftime('%H:%M') }} {{ campus_zone }}</small>
+        <span class="badge badge-{{ booking.status }}">{{ booking.status }}</span>
+      </div>
+      {% else %}<p class="muted">No scheduled bookings on this date.</p>{% endfor %}
+    </aside>
+  </div>
+</section>

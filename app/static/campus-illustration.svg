@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 340 210" fill="none">
+  <defs>
+    <linearGradient id="front" x1="70" y1="55" x2="225" y2="190" gradientUnits="userSpaceOnUse"><stop stop-color="#dce8ff"/><stop offset="1" stop-color="#9fb9ff"/></linearGradient>
+    <linearGradient id="side" x1="220" y1="75" x2="282" y2="170" gradientUnits="userSpaceOnUse"><stop stop-color="#a9aaff"/><stop offset="1" stop-color="#727bea"/></linearGradient>
+    <linearGradient id="roof" x1="80" y1="45" x2="270" y2="95" gradientUnits="userSpaceOnUse"><stop stop-color="#f1f6ff"/><stop offset="1" stop-color="#b3c7ff"/></linearGradient>
+    <pattern id="grid" width="24" height="24" patternUnits="userSpaceOnUse"><path d="M24 0H0v24" stroke="#fff" stroke-opacity=".12"/></pattern>
+  </defs>
+  <rect width="340" height="210" rx="24" fill="url(#grid)"/>
+  <ellipse cx="180" cy="181" rx="124" ry="15" fill="#15195e" opacity=".25"/>
+  <path d="m49 159 158-27 91 31-158 30Z" fill="#a5adff" opacity=".28"/>
+  <path d="m75 78 145 24v69L75 147Z" fill="url(#front)"/>
+  <path d="m220 102 51-26v69l-51 26Z" fill="url(#side)"/>
+  <path d="m69 74 52-28 155 25-55 29Z" fill="url(#roof)"/>
+  <path d="m69 74 152 26v7L69 81Z" fill="#a6bcff"/>
+  <path d="m221 100 55-29v7l-55 29Z" fill="#858ef0"/>
+  <g fill="#5874cf" opacity=".9">
+    <path d="m87 91 17 3v15l-17-3Zm26 4 17 3v15l-17-3Zm26 5 17 3v15l-17-3Zm26 4 17 3v15l-17-3Zm26 5 17 3v15l-17-3Z"/>
+    <path d="m87 116 17 3v15l-17-3Zm26 4 17 3v15l-17-3Zm52 9 17 3v15l-17-3Zm26 4 17 3v15l-17-3Z"/>
+  </g>
+  <path d="m139 126 17 3v30l-17-3Z" fill="#435bb1"/>
+  <g fill="#505fc2"><path d="m230 110 13-7v15l-13 7Zm21-11 12-6v15l-12 6Zm-21 33 13-7v15l-13 7Zm21-11 12-6v15l-12 6Z"/></g>
+  <path d="m93 71 30-16 123 20-30 16Z" fill="#91a7f1" opacity=".65"/>
+  <path d="m139 55 13-7 39 7-13 7Z" fill="#edf4ff"/>
+  <path d="m139 55 39 7v10l-39-7Z" fill="#b0c4ff"/>
+  <path d="m178 62 13-7v10l-13 7Z" fill="#818ff0"/>
+  <g stroke="#c7d6ff" stroke-width="1.5" opacity=".8"><path d="M41 55h12m-6-6v12M296 104h10m-5-5v10M252 30h8m-4-4v8"/></g>
+  <circle cx="61" cy="118" r="3" fill="#85e8dd"/><circle cx="287" cy="48" r="3" fill="#c2caff"/>
+</svg>

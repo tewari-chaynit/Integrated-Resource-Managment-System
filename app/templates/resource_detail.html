@@ -1,0 +1,11 @@
+{% extends 'base.html' %}
+{% block page_title %}{{ resource.name }}{% endblock %}
+{% block content %}
+<section class="content-stack">
+  <section class="hero-card"><div class="hero-copy"><p class="eyebrow">Resource overview</p><h2>{{ resource.name }}</h2><p>{{ resource.resource_type }} · {{ resource.location }}</p><span class="badge badge-{{ resource.status }}">{{ resource.status }}</span></div><div class="signal-meta"><span>Capacity</span><strong>{{ resource.capacity }}</strong></div></section>
+  <section class="page-grid">
+    <section class="table-card wide-card"><div class="card-heading"><div><p class="eyebrow">Availability</p><h2>Booking timeline</h2></div>{% if current_user.role != "admin" %}<a href="{{ url_for('web.bookings', resource_id=resource.id) }}">Request booking →</a>{% else %}<a href="{{ url_for('web.bookings_calendar') }}">Open calendar →</a>{% endif %}</div>{% if bookings %}<div class="table-wrap"><table><thead><tr><th>Date</th><th>Time</th><th>Requested by</th><th>Status</th></tr></thead><tbody>{% for booking in bookings %}<tr><td>{{ booking_datetime(booking).strftime('%d %b %Y') }}</td><td>{{ booking_datetime(booking).strftime('%H:%M') }}–{{ booking_datetime(booking, 'end').strftime('%H:%M') }}</td><td>{{ booking.user.name }}</td><td><span class="badge badge-{{ booking.status }}">{{ booking.status }}</span></td></tr>{% endfor %}</tbody></table></div>{% else %}<div class="empty-state">No booking activity for this resource.</div>{% endif %}</section>
+    <aside class="side-card"><p class="eyebrow">Operational history</p><h2>{{ maintenance_records|length }} maintenance records</h2><p class="muted">{{ allocation_records|length }} allocation records are attached to this resource.</p><a href="{{ url_for('web.maintenance', resource_id=resource.id) }}">Open maintenance →</a></aside>
+  </section>
+</section>
+{% endblock %}

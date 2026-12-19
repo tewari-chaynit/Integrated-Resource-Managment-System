@@ -1,0 +1,12 @@
+.venv
+.env
+.git
+__pycache__
+*.pyc
+instance
+tmp
+output
+.pytest_cache
+node_modules
+.coverage
+coverage.xml

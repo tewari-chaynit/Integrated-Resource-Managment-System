@@ -1,0 +1,22 @@
+{% extends 'base.html' %}
+{% block page_title %}Campus team{% endblock %}
+{% block content %}
+<section class="content-stack">
+  <section class="hero-card"><div class="hero-copy"><p class="eyebrow">Campus directory</p><h2>People and participation</h2><p>Review campus members and their booking activity.</p></div></section>
+  <section class="table-card">
+    <div class="card-heading"><div><p class="eyebrow">Directory</p><h2>Campus members <span class="count">{{ rows|length }}</span></h2></div></div>
+    <div class="team-grid">
+    {% for user, count, last_booking in rows %}
+      <article class="team-card">
+        <span class="team-avatar team-{{ user.role }}">{{ user.name.split()[-1][0] }}</span>
+        <div><h3>{{ user.name }}</h3><span class="badge badge-{{ 'approved' if user.role == 'faculty' else 'pending' if user.role == 'student' else 'busy' }}">{{ user.role }}</span>
+          <p>{{ count }} booking{{ '' if count == 1 else 's' }}</p>
+          <small>{{ user.email }}</small>
+          <small>{% if last_booking %}Last request {{ last_booking.strftime('%d %b %Y') }}{% else %}No booking requests yet{% endif %}</small>
+        </div>
+      </article>
+    {% else %}<p class="planning-pad">No campus members yet.</p>{% endfor %}
+    </div>
+  </section>
+</section>
+{% endblock %}

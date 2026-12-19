@@ -1,0 +1,58 @@
+{% extends 'base.html' %}
+{% block page_title %}OS Resource Lab{% endblock %}
+{% block content %}
+<section class="content-stack"><section class="algorithm-hero"><div><p class="eyebrow">DBMS + operating systems</p><h2>Allocation safety, made visible.</h2><p>This lab exposes the blueprint's Banker’s Algorithm, wait-for graph detection, and FCFS/priority scheduler over IRMS booking data.</p></div><a class="button button-light" href="#banker-calculator">Open calculator ↓</a></section><div class="algorithm-grid"><article class="algorithm-card" id="banker-calculator"><p class="eyebrow">Banker’s Algorithm</p><h2>Allocation calculator</h2>
+<form method="post" class="compact-form">
+<label>Available resources <input name="available" value="{{ banker_values.available }}" required></label>
+<label>Allocated matrix <textarea name="allocated" required>{{ banker_values.allocated }}</textarea></label>
+<label>Maximum demand matrix <textarea name="maximum" required>{{ banker_values.maximum }}</textarea></label>
+<small>Enter JSON arrays. Each process row must have one value per resource type.</small>
+<button class="button button-primary">Calculate safety</button>
+</form>
+{% if banker_error %}<p class="danger-text" role="alert">{{ banker_error }}</p>{% elif banker %}
+<h3>{% if banker.safe %}Safe state{% else %}Unsafe state{% endif %}</h3>
+<div class="sequence">{% for item in banker.safe_sequence %}<span>P{{ item }}</span>{% endfor %}</div>
+<small>Remaining need: {{ banker.need }}</small><small>Final available: {{ banker.final_available }}</small>
+{% endif %}</article><article class="algorithm-card"><p class="eyebrow">Deadlock detection</p><h2>{% if deadlock_cycles %}Cycle detected{% else %}No cycle detected{% endif %}</h2><p>A wait-for graph connects requesters to users holding their requested time slots.</p><code>{{ wait_graph or '{}' }}</code>{% if deadlock_cycles %}<small>Cycles: {{ deadlock_cycles }}</small>{% endif %}</article></div><section class="table-card"><div class="card-heading"><div><p class="eyebrow">Scheduling policies</p><h2>Pending-request order</h2></div></div><div class="scheduler-grid"><div><h3>First come, first served</h3>{% for item in fcfs %}<div class="queue-item"><span>{{ loop.index }}</span><strong>{{ item.resource_name }}</strong><small>{{ item.user_name }} · {{ local_datetime(item.created_at).strftime('%Y-%m-%d %H:%M') }} {{ campus_zone }}</small></div>{% else %}<p class="muted">No pending requests.</p>{% endfor %}</div><div><h3>Priority scheduling</h3>{% for item in priority %}<div class="queue-item"><span class="priority priority-{{ item.priority }}">P{{ item.priority }}</span><strong>{{ item.resource_name }}</strong><small>{{ item.user_name }} · {{ local_datetime(item.created_at).strftime('%Y-%m-%d %H:%M') }} {{ campus_zone }}</small></div>{% else %}<p class="muted">No pending requests.</p>{% endfor %}</div></div></section></section>
+<section class="surface content-stack">
+  <h2>Banker safety steps</h2>
+  <p class="muted">Each completed process releases its allocation into the work vector.</p>
+  <div id="banker-steps">{% for step in steps %}<details class="surface"><summary>Step {{ loop.index }} · Process P{{ step.process }}</summary>
+    <p>Work {{ step.before }} · Need {{ step.need }} · After release {{ step.after }}</p></details>{% endfor %}</div>
+  <form method="post" class="compact-form">
+    <input type="hidden" name="mode" value="request">
+    {% for key in ['available','allocated','maximum'] %}<input type="hidden" name="{{ key }}" value="{{ banker_values[key] }}">{% endfor %}
+    <label>Process index<input name="process" type="number" min="0" value="1" required></label>
+    <label>Request vector<input name="request_vector" value="[1, 0, 0]" required></label>
+    <button class="button button-primary">Evaluate request</button>
+  </form>
+  {% if request_result %}<p>Request {{ 'granted' if request_result.granted else 'denied' }} · {{ request_result.reason }}</p>{% endif %}
+</section>
+<section class="surface content-stack">
+  <h2>Wait-for graph</h2>
+  <svg viewBox="0 0 360 310" width="360" role="img" aria-label="Wait-for graph with cycle edges highlighted">
+    <defs><marker id="arrow" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto"><path d="M0 0L6 3L0 6Z" fill="#64748b"/></marker></defs>
+    {% for a,b,cycle in graph_edges %}<line x1="{{ a[0] }}" y1="{{ a[1] }}" x2="{{ b[0] }}" y2="{{ b[1] }}" stroke="{{ '#dc2626' if cycle else '#64748b' }}" stroke-width="{{ 3 if cycle else 1.5 }}" marker-end="url(#arrow)"/>{% endfor %}
+    {% for node, pos in graph_positions.items() %}<circle cx="{{ pos[0] }}" cy="{{ pos[1] }}" r="16" fill="#4f46e5"/><text x="{{ pos[0] }}" y="{{ pos[1]+4 }}" text-anchor="middle" fill="white" font-size="11">{{ node }}</text>{% endfor %}
+  </svg>
+</section>
+<section class="surface content-stack">
+  <h2>CPU scheduling simulator</h2>
+  <form method="post" class="compact-form">
+    <input type="hidden" name="mode" value="cpu">
+    <label>Processes (JSON)<textarea name="processes" required>{{ cpu_input }}</textarea></label>
+    <label>Policy<select name="policy">{% for key,label in [('sjf','Shortest job first'),('rr','Round robin'),('priority','Priority')] %}
+      <option value="{{ key }}" {% if policy == key %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+    <label>Round-robin quantum<input name="quantum" type="number" min="1" max="100" value="{{ quantum }}"></label>
+    <button class="button button-primary">Simulate</button>
+  </form>
+  {% if cpu_error %}<p class="danger-text">{{ cpu_error }}</p>{% endif %}
+  {% if cpu_result %}
+  <h3>Gantt chart</h3>
+  <div class="gantt-track">{% set total = cpu_result.chart[-1].end %}
+    {% for segment in cpu_result.chart %}<span style="left:{{ segment.start / total * 100 }}%;width:{{ (segment.end-segment.start)/total*100 }}%" title="P{{ segment.process }}: {{ segment.start }}-{{ segment.end }}">P{{ segment.process }}</span>{% endfor %}
+  </div>
+  <p>Average waiting {{ '%.2f'|format(cpu_result.average_waiting) }} · Average turnaround {{ '%.2f'|format(cpu_result.average_turnaround) }}</p>
+  {% endif %}
+</section>
+{% endblock %}

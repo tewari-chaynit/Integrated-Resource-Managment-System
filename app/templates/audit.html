@@ -1,0 +1,20 @@
+{% extends 'base.html' %}
+{% block page_title %}Audit history{% endblock %}
+{% block content %}
+<section class="content-stack">
+  <form class="surface form-grid" method="get">
+    <label>Actor<select name="actor"><option value="">All actors</option>{% for user in users %}<option value="{{ user.id }}" {% if request.args.get('actor') == user.id|string %}selected{% endif %}>{{ user.name }}</option>{% endfor %}</select></label>
+    <label>Action<input name="action" value="{{ request.args.get('action','') }}" placeholder="BOOKING_APPROVED"></label>
+    <label>Entity<input name="entity" value="{{ request.args.get('entity','') }}" placeholder="booking"></label>
+    <label>From<input type="date" name="start" value="{{ request.args.get('start','') }}"></label>
+    <label>To<input type="date" name="end" value="{{ request.args.get('end','') }}"></label>
+    <button class="button button-primary">Filter</button>
+    <button class="button" name="export" value="csv">Export CSV</button>
+  </form>
+  <section class="table-card"><h2>Recent events</h2>
+  <div class="table-wrap"><table><thead><tr><th>Time</th><th>Actor</th><th>Action</th><th>Entity</th></tr></thead>
+    <tbody>{% for log in logs %}<tr><td>{{ local_datetime(log.created_at).strftime('%d %b %Y %H:%M') }} {{ campus_zone }}</td>
+    <td>{{ log.actor.name if log.actor else 'System' }}</td><td>{{ log.action }}</td><td>{{ log.entity_type }} #{{ log.entity_id }}</td></tr>
+    {% else %}<tr><td>No matching events.</td></tr>{% endfor %}</tbody></table></div></section>
+</section>
+{% endblock %}

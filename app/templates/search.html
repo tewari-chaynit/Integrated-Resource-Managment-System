@@ -1,0 +1,20 @@
+{% extends 'base.html' %}
+{% block page_title %}Search{% endblock %}
+{% block content %}
+<section class="content-stack">
+  <section class="table-card">
+    <div class="card-heading"><h2>Search results</h2></div>
+    {% if query %}<p class="planning-pad">Results for “{{ query }}”</p>{% else %}<p class="planning-pad">Enter a resource name, type or location in the search bar.</p>{% endif %}
+    {% if resources %}<h3 class="planning-pad">Resources</h3>
+      {% for r in resources %}<p class="planning-pad"><a href="{{ url_for('web.resource_detail', resource_id=r.id) }}">{{ r.name }}</a> · {{ r.location }}</p>{% endfor %}
+    {% endif %}
+    {% if bookings %}<h3 class="planning-pad">Bookings</h3>
+      {% for b in bookings %}<p class="planning-pad"><a href="{{ url_for('web.resource_detail', resource_id=b.resource_id) }}">{{ b.resource.name }}</a> · {{ b.booking_date }} · {{ b.status|title }} · <a href="{{ url_for('web.bookings') }}">Booking list</a></p>{% endfor %}
+    {% endif %}
+    {% if pages %}<h3 class="planning-pad">Pages</h3>{% for label, href in pages %}<p class="planning-pad"><a href="{{ href }}">{{ label }}</a></p>{% endfor %}{% endif %}
+    {% if maintenance %}<h3 class="planning-pad">Maintenance</h3>{% for item in maintenance %}<p class="planning-pad"><a href="{{ url_for('web.maintenance') }}">{{ item.resource.name }} · {{ item.description }}</a></p>{% endfor %}{% endif %}
+    {% if notifications %}<h3 class="planning-pad">Notifications</h3>{% for item in notifications %}<p class="planning-pad"><a href="{{ url_for('web.notifications') }}">{{ item.title }}</a></p>{% endfor %}{% endif %}
+    {% if query and not resources and not bookings and not pages and not maintenance and not notifications %}<p class="empty-state">No matching results.</p>{% endif %}
+  </section>
+</section>
+{% endblock %}

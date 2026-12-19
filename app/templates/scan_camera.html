@@ -1,0 +1,15 @@
+{% extends 'base.html' %}
+{% block page_title %}Scan QR label{% endblock %}
+{% block content %}
+<section class="surface content-stack">
+  <h2>Open a resource label</h2>
+  <p>Start the camera and point it at an IRMS label. You can also paste its link.</p>
+  <video id="qr-video" playsinline muted hidden style="max-width:420px;width:100%"></video>
+  <button class="button button-primary" id="start-scan" type="button">Start camera</button>
+  <button class="button" id="stop-scan" type="button" hidden>Stop camera</button>
+  <form id="paste-qr" class="form-grid"><label>Label link<input name="link" type="url" required></label>
+    <button class="button">Open label</button></form>
+  <p id="scan-feedback" role="status"></p>
+</section>
+<script src="{{ url_for('static', filename='js/scan.js') }}" defer></script>
+{% endblock %}

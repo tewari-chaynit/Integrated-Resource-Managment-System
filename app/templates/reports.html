@@ -1,0 +1,40 @@
+{% extends 'base.html' %}
+{% block page_title %}Reports{% endblock %}
+{% block content %}
+<section class="content-stack">
+  <form class="surface form-grid" method="get">
+    <label>From<input type="date" name="start" value="{{ start }}" required></label>
+    <label>To<input type="date" name="end" value="{{ end }}" required></label>
+    <div class="form-action"><button class="button button-primary">Apply range</button></div>
+  </form>
+  <div class="resource-actions">
+    <a class="button" href="{{ url_for('web.report_pdf', start=start, end=end) }}">Export PDF</a>
+    <a class="button" href="{{ url_for('web.resource_report_csv', start=start, end=end) }}">Export CSV</a>
+    <a class="button" href="{{ url_for('web.audit') }}">Audit history</a>
+  </div>
+  <section class="stat-grid report-stats">
+    {% for status,count in booking_statuses.items() %}<article class="stat-card"><div><small>{{ status|replace('_', ' ')|title }} bookings</small><strong>{{ count }}</strong></div></article>{% endfor %}
+  </section>
+  <section class="surface">
+    <h2>Operational metrics</h2>
+    <p>Average approval time · {{ metrics.average_approval_minutes if metrics.average_approval_minutes is not none else 'No data' }} minutes</p>
+    <p>Late returns · {{ metrics.late_return_rate if metrics.late_return_rate is not none else 'No data' }}%</p>
+    <p>No-shows · {{ metrics.no_show_rate if metrics.no_show_rate is not none else 'No data' }}%</p>
+  </section>
+  <section class="table-card"><h2>Resource utilization</h2>
+    <p>Hours within campus operating windows · {{ metrics.capacity }} available hours per resource</p>
+    <div class="table-wrap"><table><thead><tr><th>Resource</th><th>Location</th><th>Bookings</th><th>Hours</th><th>Utilization</th></tr></thead>
+    <tbody>{% for row in rows|sort(attribute='booked_hours',reverse=true) %}<tr>
+      <td><strong>{{ row.resource.name }}</strong></td><td>{{ row.resource.location }}</td>
+      <td>{{ row.approved_bookings }}</td><td>{{ row.booked_hours }}</td><td>{{ row.utilization_percent }}%</td>
+    </tr>{% endfor %}</tbody></table></div>
+  </section>
+  <section class="surface"><h2>Peak starts by weekday</h2>
+    <div class="table-wrap"><table><thead><tr><th>Day</th>{% for hour in range(8,19) %}<th>{{ '%02d'|format(hour) }}</th>{% endfor %}</tr></thead>
+      <tbody>{% for day in ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'] %}{% set d=loop.index0 %}<tr><th>{{ day }}</th>
+      {% for hour in range(8,19) %}{% set n=metrics.heatmap|selectattr('weekday','equalto',d)|selectattr('hour','equalto',hour)|sum(attribute='count') %}
+      <td style="background:rgba(79,70,229,{{ [0.05+n*0.12,0.65]|min }})">{{ n }}</td>{% endfor %}</tr>{% endfor %}</tbody>
+    </table></div>
+  </section>
+</section>
+{% endblock %}

@@ -1,0 +1,10 @@
+{% extends 'base.html' %}
+{% block page_title %}API reference{% endblock %}
+{% block content %}
+<section class="content-stack"><section class="surface"><h2>IRMS API v1</h2>
+  <p>Open the <a href="/api/v1/openapi.json">OpenAPI JSON specification</a> for use with Swagger-compatible tools.</p></section>
+  {% for path, methods in spec.paths.items() %}<details class="surface"><summary>{{ path }}</summary>
+    {% for method, operation in methods.items() %}<p><strong>{{ method|upper }}</strong> · {{ operation.summary }}</p>{% endfor %}
+  </details>{% endfor %}
+</section>
+{% endblock %}

@@ -1,0 +1,22 @@
+{% extends 'base.html' %}
+{% block page_title %}Allocations{% endblock %}
+{% block content %}
+<section class="content-stack">
+  {% if current_user.role == 'admin' %}
+  <section class="form-card">
+    <div class="card-heading"><div><p class="eyebrow">Resource checkout</p><h2>Create an allocation</h2></div><span class="hint">Select a resource and holder</span></div>
+    <form method="post" class="form-grid">
+      <label>Resource<select name="resource_id" required><option value="">Choose resource</option>{% for resource in resources %}<option value="{{ resource.id }}">{{ resource.name }} · {{ resource.location }}</option>{% endfor %}</select></label>
+      <label>Holder<select name="user_id" required><option value="">Choose holder</option>{% for user in users %}<option value="{{ user.id }}">{{ user.name }} · {{ user.role|title }}</option>{% endfor %}</select></label>
+      <label>Expected return ({{ campus_zone }})<input name="expected_return_at" type="datetime-local" required></label>
+      <label class="form-span-2">Notes<input name="notes" placeholder="Purpose or handover note"></label>
+      <div class="form-action"><button class="button button-primary">Allocate resource <span>→</span></button></div>
+    </form>
+  </section>
+  {% endif %}
+  <section class="table-card">
+    <div class="card-heading"><div><p class="eyebrow">Checkout ledger</p><h2>{% if current_user.role == 'admin' %}All allocations{% else %}My allocations{% endif %} <span class="count">{{ allocations|length }}</span></h2></div></div>
+    {% if allocations %}<div class="table-wrap"><table><thead><tr><th>Resource</th><th>Holder</th><th>Expected return</th><th>Status</th>{% if current_user.role == 'admin' %}<th class="align-right">Action</th>{% endif %}</tr></thead><tbody>{% for allocation in allocations %}<tr><td><strong>{{ allocation.resource.name }}</strong><small>{{ allocation.resource.location }}</small></td><td>{{ allocation.user.name }}</td><td>{{ local_datetime(allocation.expected_return_at).strftime('%d %b %Y, %H:%M') }}</td><td><span class="badge badge-{{ allocation.status }}">{{ allocation.status }}</span></td>{% if current_user.role == 'admin' %}<td class="align-right">{% if allocation.status in ['active','overdue'] %}<form method="post" action="{{ url_for('web.return_allocation_web', allocation_id=allocation.id) }}" class="inline-form"><select name="status"><option value="returned">Returned</option><option value="damaged">Damaged</option><option value="lost">Lost</option></select><button class="button button-small">Record</button></form>{% elif allocation.status in ['damaged','lost'] %}<form method="post" action="{{ url_for('web.resolve_allocation_web', allocation_id=allocation.id) }}" class="inline-form"><input name="notes" placeholder="Repair or recovery note"><button class="button button-small">Resolve</button></form>{% else %}<span class="muted">Completed</span>{% endif %}</td>{% endif %}</tr>{% endfor %}</tbody></table></div>{% else %}<div class="empty-state">No allocations have been recorded.</div>{% endif %}
+  </section>
+</section>
+{% endblock %}

@@ -1,0 +1,33 @@
+{% extends 'base.html' %}
+{% block page_title %}Resource check-in{% endblock %}
+{% block content %}
+<section class="content-stack">
+  <section class="table-card"><div class="card-heading"><h2>{{ resource.name }}</h2></div>
+    <p class="planning-pad">{{ resource.location }} · {{ resource.resource_type }}</p>
+    <p class="planning-pad"><a href="{{ url_for('advanced.qr_label', resource_id=resource.id) }}">Open printable QR label</a></p>
+  </section>
+  {% if bookings %}<section class="form-card"><h2>Check in to your booking</h2>
+    {% for booking in bookings %}<form method="post" action="{{ url_for('advanced.checkin', resource_id=resource.id) }}">
+      <input type="hidden" name="booking_id" value="{{ booking.id }}">
+      <p>{{ booking_datetime(booking).strftime('%d %b %Y %H:%M') }} {{ campus_zone }}</p>
+      <button class="button button-primary">Check in</button>
+    </form>{% endfor %}
+  </section>{% endif %}
+  {% if current_user.role == 'admin' %}
+  <section class="form-card"><div class="card-heading"><h2>Check out resource</h2></div>
+    <form class="form-grid" data-endpoint="/api/advanced/resources/{{ resource.id }}/checkout">
+      <label>Holder<select name="user_id" required><option value="">Choose holder</option>{% for user in users %}<option value="{{ user.id }}">{{ user.name }} · {{ user.role|title }}</option>{% endfor %}</select></label>
+      <label>Expected return ({{ campus_zone }})<input name="expected_return_at" type="datetime-local" required></label>
+      <button class="button button-primary">Check out</button>
+    </form><pre class="planning-result" aria-live="polite"></pre>
+  </section>
+  {% for a in allocations %}<section class="form-card"><div class="card-heading"><h2>Allocation #{{ a.id }}</h2></div>
+    <form class="form-grid" data-endpoint="/api/allocations/{{ a.id }}/return">
+      <label>Return condition<select name="status"><option>returned</option><option>damaged</option><option>lost</option></select></label>
+      <button class="button button-primary">Record return</button>
+    </form><pre class="planning-result" aria-live="polite"></pre>
+  </section>{% endfor %}
+  {% endif %}
+</section>
+<script src="{{ url_for('static', filename='js/planning.js') }}" defer></script>
+{% endblock %}

@@ -1,0 +1,23 @@
+{% from 'icons.html' import icon %}
+{% extends 'base.html' %}
+{% block title %}Sign in{% endblock %}
+{% block content %}
+<section class="login-shell">
+  <aside class="login-intro">
+    <a class="login-brand" href="{{ url_for('web.login') }}"><span class="brand-mark">{{ icon('brand') }}</span><strong>IRMS</strong></a>
+    <div><p class="eyebrow">College resource hub</p><h2>Campus resources, in one workspace.</h2>
+      <p>Manage bookings, track availability and coordinate campus operations.</p>
+      <img src="{{ url_for('static', filename='campus-illustration.svg') }}" alt="" aria-hidden="true">
+    </div>
+  </aside>
+  <div class="login-panel"><form method="post" class="login-form">
+    <p class="eyebrow">Welcome back</p><h1>Sign in to IRMS</h1><p class="muted">Use your college email to access your workspace.</p>
+    <div class="login-fields">
+      <label>Email<input name="email" type="email" autocomplete="username" required autofocus></label>
+      <label>Password<input name="password" type="password" autocomplete="current-password" required></label>
+    </div>
+    <a class="forgot-link" href="{{ url_for('web.forgot_password') }}">Forgot password?</a>
+    <button class="button button-primary button-full" type="submit">Sign in →</button>
+  </form></div>
+</section>
+{% endblock %}
