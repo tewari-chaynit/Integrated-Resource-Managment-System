@@ -280,6 +280,11 @@ def test_student_cannot_add_resource(client, app):
 
 def test_admin_analytics_uses_approved_booking_duration(client, app):
     with app.app_context():
+        from app.campus_time import campus_slot_to_utc, campus_today, operating_hours
+        today = campus_today()
+        open_day = next(today - timedelta(days=i) for i in range(7)
+                        if operating_hours(today - timedelta(days=i)) > 0)
+        booking_day, start, end = campus_slot_to_utc(open_day, time(10), time(12))
         user = add_user("Faculty", "faculty@example.edu", "faculty")
         admin = add_user("Admin", "admin@example.edu", "admin")
         resource = Resource(name="Lab", resource_type="Laboratory", location="Block A", capacity=20)
@@ -288,9 +293,9 @@ def test_admin_analytics_uses_approved_booking_duration(client, app):
         db.session.add(Booking(
             user_id=user.id,
             resource_id=resource.id,
-            booking_date=utcnow().date(),
-            start_time=time(10, 0),
-            end_time=time(12, 0),
+            booking_date=booking_day,
+            start_time=start,
+            end_time=end,
             status="approved",
         ))
         db.session.commit()

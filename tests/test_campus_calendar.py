@@ -30,6 +30,24 @@ def test_operating_window_uses_campus_day(app):
     assert not booking_within_operating_hours(day, start, end)
 
 
+def test_report_excludes_closed_day_hours(app):
+    from app.reporting import usage_between
+    app.config["CAMPUS_TIMEZONE"] = "Asia/Kolkata"
+    app.config["OPERATING_WEEKDAYS"] = (0, 1, 2, 3, 4, 5)
+    sunday = date(2030, 3, 17)
+    day, start, end = campus_slot_to_utc(sunday, time(10), time(12))
+    user = User(name="Faculty", email="calendar@example.edu", role="faculty", password_hash="fixture")
+    resource = Resource(name="Lab", resource_type="Laboratory", location="Block A")
+    db.session.add_all([user, resource])
+    db.session.flush()
+    db.session.add(Booking(user_id=user.id, resource_id=resource.id, booking_date=day,
+                           start_time=start, end_time=end, status="approved"))
+    db.session.commit()
+    report = usage_between(sunday, sunday)
+    assert report["capacity"] == 0
+    assert report["rows"][0]["booked_hours"] == 0
+
+
 def test_chart_allocates_hours_to_campus_date(app):
     app.config["CAMPUS_TIMEZONE"] = "Asia/Kolkata"
     day, start, end = campus_slot_to_utc(date(2030, 3, 16), time(0, 30), time(2))
