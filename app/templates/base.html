@@ -15,9 +15,18 @@
   <link rel="manifest" href="{{ url_for('static', filename='manifest.webmanifest') }}">
   <script src="{{ url_for('static', filename='js/theme.js') }}"></script>
   <link rel="stylesheet" href="{{ url_for('static', filename='css/theme.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/glass.css') }}">
 </head>
 <body data-campus-zone="{{ campus_zone }}" class="{% if current_user.is_authenticated %}has-app-shell{% else %}has-auth-shell{% endif %}">
   {% include 'icon_sprite.html' %}
+  <svg class="glass-filters" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <defs>
+      <filter id="liquid-refraction" x="-15%" y="-30%" width="130%" height="160%" color-interpolation-filters="sRGB">
+        <feTurbulence type="fractalNoise" baseFrequency=".008 .014" numOctaves="2" seed="7" result="waves"/>
+        <feDisplacementMap in="SourceGraphic" in2="waves" scale="22" xChannelSelector="R" yChannelSelector="G"/>
+      </filter>
+    </defs>
+  </svg>
   <div class="ambient ambient-one"></div><div class="ambient ambient-two"></div>
   {% if current_user.is_authenticated %}
   <header class="global-bar">
@@ -85,6 +94,7 @@
         </nav>
         {% endif %}
         <p class="eyebrow">{{ current_user.role|title }} workspace</p><h1>{% block page_title %}Dashboard{% endblock %}</h1>
+        {% if request.endpoint == 'web.dashboard' %}<p class="page-description">{% if current_user.role == 'admin' %}Campus operations and approval activity at a glance.{% elif current_user.role == 'faculty' %}Your teaching reservations and campus activity at a glance.{% else %}Your bookings, reports and campus activity at a glance.{% endif %}</p>{% endif %}
       </div>
       <div class="topbar-date">{{ now().strftime('%a, %d %b') }}</div>
     </header>

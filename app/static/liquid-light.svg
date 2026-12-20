@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="base" x2="1" y2="1">
+      <stop stop-color="#edf4ff"/><stop offset=".48" stop-color="#e9e6ff"/><stop offset="1" stop-color="#e4f8fb"/>
+    </linearGradient>
+    <linearGradient id="ribbon" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#a4b8ff" stop-opacity=".7"/><stop offset=".32" stop-color="#f4d6ff" stop-opacity=".8"/>
+      <stop offset=".58" stop-color="#9d9bfa" stop-opacity=".8"/><stop offset=".8" stop-color="#a5e9ef" stop-opacity=".75"/>
+      <stop offset="1" stop-color="#fff" stop-opacity=".7"/>
+    </linearGradient>
+    <radialGradient id="orb">
+      <stop stop-color="#b4a2ff" stop-opacity=".8"/><stop offset=".65" stop-color="#bfcaff" stop-opacity=".5"/>
+      <stop offset="1" stop-color="#dce7ff" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="soft"><feGaussianBlur stdDeviation="27"/></filter>
+    <filter id="glow"><feGaussianBlur stdDeviation="7"/></filter>
+    <linearGradient id="shine">
+      <stop stop-color="#fff" stop-opacity="0"/><stop offset=".35" stop-color="#fff" stop-opacity=".65"/>
+      <stop offset=".7" stop-color="#d2e9ff" stop-opacity=".5"/><stop offset="1" stop-color="#fff" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#base)" d="M0 0h1600v1000H0z"/>
+  <ellipse cx="1250" cy="110" rx="480" ry="300" fill="url(#orb)"/>
+  <path d="M760 -100C950 70 1040 300 1270 265S1500 25 1710 130L1730 340C1450 220 1390 470 1170 420S900 190 720 75Z" fill="url(#ribbon)" filter="url(#soft)"/>
+  <path d="M760 -100C950 70 1040 300 1270 265S1500 25 1710 130" fill="none" stroke="url(#shine)" stroke-width="16" filter="url(#glow)"/>
+  <path d="M760 -100C950 70 1040 300 1270 265S1500 25 1710 130" fill="none" stroke="url(#shine)" stroke-width="2"/>
+  <path d="M-100 720C180 515 310 690 520 820S900 1030 1100 810" fill="none" stroke="url(#ribbon)" stroke-width="130" filter="url(#soft)"/>
+</svg>

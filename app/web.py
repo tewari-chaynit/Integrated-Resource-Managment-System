@@ -191,12 +191,16 @@ def dashboard():
     from .advanced_models import BundleItem
     pending_bundles = dict(db.session.execute(select(BundleItem.booking_id, BundleItem.bundle_id).where(
         BundleItem.booking_id.in_([b.id for b in pending]))).all()) if pending else {}
-    from .campus_time import local_datetime, scheduled_hours_by_day
+    from .campus_time import booking_datetime, local_datetime, scheduled_hours_by_day
     today = local_datetime(utcnow()).date()
     days = [today + timedelta(days=i) for i in range(7)]
-    scheduled = db.session.scalars(select(Booking).where(
+    schedule_query = select(Booking).where(
         Booking.status == "approved", Booking.booking_date >= days[0] - timedelta(days=1),
-        Booking.booking_date <= days[-1] + timedelta(days=1))).all()
+        Booking.booking_date <= days[-1] + timedelta(days=1))
+    if current_user.role != "admin":
+        schedule_query = schedule_query.where(Booking.user_id == current_user.id)
+    scheduled = db.session.scalars(schedule_query).all()
+    stats["week_bookings"] = sum(booking_datetime(b).date() in days for b in scheduled)
     hours = scheduled_hours_by_day(scheduled, days)
     maximum = max(hours.values(), default=0) or 1
     chart = [{"label": day.strftime("%a"), "date": day.isoformat(), "hours": round(hours[day], 1),

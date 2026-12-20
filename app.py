@@ -3,6 +3,8 @@
 Run this file directly from VS Code or execute ``python app.py``.
 """
 
+import os
+
 from app import create_app
 from app.extensions import db
 from app.seed import seed_database
@@ -21,4 +23,6 @@ if __name__ == "__main__":
             raise SystemExit(str(exc)) from exc
         seed_database()
 
-    app.run(host="127.0.0.1", port=5000, debug=True)
+    vscode_debug = os.getenv("IRMS_VSCODE_DEBUG") == "1"
+    app.run(host="127.0.0.1", port=5000, debug=not vscode_debug,
+            use_reloader=not vscode_debug, use_debugger=not vscode_debug)

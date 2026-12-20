@@ -5,26 +5,29 @@
 {% block content %}
 <section class="dashboard-grid" aria-label="Campus overview">
   <div class="dashboard-stats">
-    {% for key, label, glyph in [('resources', 'Resources', 'box'), ('pending', 'Pending requests', 'calendar'), ('maintenance', 'Open maintenance reports' if current_user.role == 'admin' else 'My reports', 'tool'), ('approved', 'Approved bookings', 'chart')] %}
+    {% set first_stat = ('resources', 'Resources', 'box') if current_user.role == 'admin' else ('week_bookings', 'My bookings this week', 'calendar') %}
+    {% for key, label, glyph in [first_stat, ('pending', 'Pending requests' if current_user.role == 'admin' else 'My pending requests', 'calendar'), ('maintenance', 'Open maintenance reports' if current_user.role == 'admin' else 'My reports', 'tool'), ('approved', 'Approved bookings' if current_user.role == 'admin' else 'My approved bookings', 'chart')] %}
     <article class="stat-card">
-      <a class="stat-card-link" aria-label="Open {{ label }}" href="{{ url_for('web.resources') if key == 'resources' else url_for('web.maintenance') if key == 'maintenance' else url_for('web.bookings', status=key) }}"></a>
+      <a class="stat-card-link" aria-label="Open {{ label }}" href="{{ url_for('web.resources') if key == 'resources' else url_for('web.maintenance') if key == 'maintenance' else url_for('web.bookings') if key == 'week_bookings' else url_for('web.bookings', status=key) }}"></a>
       <div class="stat-top"><span class="stat-icon">{{ icon(glyph) }}</span><span class="stat-label">{{ label }}</span></div>
       <strong class="stat-value">{{ stats[key] }}</strong>
-      <small class="stat-trend">{{ '+' if trends[key] > 0 else '' }}{{ trends[key] }} vs prior 7 days · new records</small>
+      {% if key == 'week_bookings' %}<small class="stat-trend">Approved · next 7 days</small>
+      {% else %}<small class="stat-trend">{{ '+' if trends[key] > 0 else '' }}{{ trends[key] }} vs prior 7 days · new records</small>{% endif %}
     </article>
     {% endfor %}
   </div>
   <section class="surface dash-chart">
-    <div class="card-heading"><div><p class="eyebrow">Next 7 days</p><h2>Campus occupancy</h2></div><a href="{{ url_for('advanced.workspace') }}">Planning →</a></div>
+    <div class="card-heading"><div><p class="eyebrow">Next 7 days</p><h2>{{ 'Campus occupancy' if current_user.role == 'admin' else 'My booking schedule' }}</h2></div><a href="{{ url_for('advanced.workspace') }}">Planning →</a></div>
     <p class="chart-caption">Approved booking hours per day · {{ campus_zone }}</p>
-    <div class="occupancy-chart" role="img" aria-label="Approved booking hours over the next seven days">
+    <div class="occupancy-chart" role="img" aria-label="{{ 'Campus' if current_user.role == 'admin' else 'My' }} approved booking hours over the next seven days">
       {% for day in chart %}
       <div class="occupancy-column" title="{{ day.date }} · {{ day.hours }} hours">
         <span class="chart-value">{{ day.hours }}h</span><span class="chart-track"><i style="height:{{ day.height }}%"></i></span><small>{{ day.label }}</small>
       </div>
       {% endfor %}
     </div>
-    <p class="live-caption" id="dashboard-live" aria-live="polite">Loading current occupancy.</p>
+    {% if current_user.role == 'admin' %}<p class="live-caption" id="dashboard-live" aria-live="polite">Loading current occupancy.</p>
+    {% else %}<p class="live-caption">Your approved booking hours · {{ campus_zone }}</p>{% endif %}
   </section>
   <aside class="surface dash-actions">
     <div class="card-heading"><h2>Quick actions</h2></div>
@@ -39,7 +42,7 @@
     </div>
   </aside>
   <section class="surface dash-recent">
-    <div class="card-heading"><div><p class="eyebrow">Bookings</p><h2>Recent bookings</h2></div><a href="{{ url_for('web.bookings') }}">View all →</a></div>
+    <div class="card-heading"><div><p class="eyebrow">Bookings</p><h2>{{ 'Recent bookings' if current_user.role == 'admin' else 'My recent bookings' }}</h2></div><a href="{{ url_for('web.bookings') }}">View all →</a></div>
     {% if bookings %}
     <div class="table-wrap"><table><thead><tr><th>Resource</th>{% if current_user.role == 'admin' %}<th>Requested by</th>{% endif %}<th>When</th><th>Status</th></tr></thead>
     <tbody>{% for booking in bookings %}<tr>

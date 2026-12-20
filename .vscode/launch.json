@@ -5,13 +5,18 @@
       "name": "Run IRMS (Flask)",
       "type": "debugpy",
       "request": "launch",
-      "module": "flask",
+      "program": "${workspaceFolder}/app.py",
+      "cwd": "${workspaceFolder}",
+      "python": "${workspaceFolder}/.venv/Scripts/python.exe",
       "env": {
-        "FLASK_APP": "wsgi",
-        "FLASK_DEBUG": "1"
+        "IRMS_VSCODE_DEBUG": "1"
       },
-      "args": ["run", "--no-reload"],
-      "jinja": true
+      "jinja": true,
+      "serverReadyAction": {
+        "pattern": "Running on (https?://[^ ]+)",
+        "uriFormat": "%s",
+        "action": "openExternally"
+      }
     }
   ]
 }

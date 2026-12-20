@@ -43,7 +43,13 @@ def demo_url(tmp_path_factory):
 @pytest.fixture
 def page(demo_url):
     with sync_playwright() as playwright:
-        browser = playwright.chromium.launch()
+        executable = os.environ.get("IRMS_BROWSER_EXECUTABLE")
+        if not executable and sys.platform == "win32":
+            chrome = Path(os.environ.get("PROGRAMFILES", r"C:\Program Files")) / "Google/Chrome/Application/chrome.exe"
+            if not Path(playwright.chromium.executable_path).exists() and chrome.exists():
+                executable = str(chrome)
+        options = {"executable_path": executable} if executable else {}
+        browser = playwright.chromium.launch(**options)
         page = browser.new_page(viewport={"width": 1440, "height": 900})
         page.goto(demo_url + "/login")
         page.get_by_label("Email").fill("admin@irms.edu")
