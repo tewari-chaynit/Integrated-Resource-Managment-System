@@ -9,16 +9,45 @@ from .models import (AuditLog, Booking, Maintenance, Notification, Resource,
                      ResourceAllocation, User, utcnow)
 
 
+EXTRA_DEMO_ACCOUNTS = [
+    ("Chaynit", "chaynit@irms.edu", "student"),
+    ("Somya", "somya@irms.edu", "student"),
+    ("Ojas", "ojas@irms.edu", "student"),
+    ("Dikshit", "dikshit@irms.edu", "student"),
+]
+
+
+def ensure_extra_demo_accounts():
+    """Create the requested demo login accounts if they are missing."""
+    changed = False
+    for name, email, role in EXTRA_DEMO_ACCOUNTS:
+        user = db.session.execute(
+            db.select(User).where(User.email == email)
+        ).scalar_one_or_none()
+        if user is None:
+            user = User(name=name, email=email, role=role)
+            user.set_password("Password123!")
+            db.session.add(user)
+            changed = True
+    if changed:
+        db.session.commit()
+    return changed
+
+
 def seed_database():
-    """Create safe demo records; does nothing if the database already has users."""
+    """Create safe demo records and ensure the requested demo logins exist."""
     if db.session.execute(db.select(User).limit(1)).scalar_one_or_none():
-        return False
+        return ensure_extra_demo_accounts()
 
     users = [
         User(name="System Administrator", email="admin@irms.edu", role="admin"),
         User(name="Dr. Priya Shah", email="faculty@irms.edu", role="faculty"),
         User(name="Aarav Kumar", email="student@irms.edu", role="student"),
     ]
+    users.extend(
+        User(name=name, email=email, role=role)
+        for name, email, role in EXTRA_DEMO_ACCOUNTS
+    )
     for user in users:
         user.set_password("Password123!")
     resources = [
@@ -69,16 +98,21 @@ def seed_slot(day, start_hour, end_hour):
 
 
 def seed_demo_activity():
-    """Populate an existing three-account demo without touching other databases."""
+    """Populate an existing demo database without touching other databases."""
     marker = db.session.scalar(db.select(AuditLog.id).where(AuditLog.action == "DEMO_ACTIVITY_V1").limit(1))
     if marker:
         if add_demo_locations():
             db.session.commit()
         return False
     users = db.session.scalars(db.select(User).order_by(User.id)).all()
-    base = {"admin@irms.edu", "faculty@irms.edu", "student@irms.edu"}
-    if len(users) != 3 or {u.email for u in users} != base:
-        raise ValueError("Demo activity requires the original three-account demo database.")
+    base = {
+        "admin@irms.edu",
+        "faculty@irms.edu",
+        "student@irms.edu",
+        *(email for _, email, _ in EXTRA_DEMO_ACCOUNTS),
+    }
+    if len(users) != len(base) or {u.email for u in users} != base:
+        raise ValueError("Demo activity requires the original demo accounts.")
     resources = db.session.scalars(db.select(Resource).order_by(Resource.id)).all()
     if not resources:
         raise ValueError("Create the demo resources before adding activity.")

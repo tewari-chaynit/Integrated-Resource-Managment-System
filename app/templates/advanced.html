@@ -2,9 +2,7 @@
 {% block page_title %}Resource planning{% endblock %}
 {% block content %}
 <section class="content-stack" id="planning" data-admin="{{ 'true' if current_user.role == 'admin' else 'false' }}">
-  <section class="hero-card">
-    <div class="hero-copy"><p class="eyebrow">Planning workspace</p><h2>Coordinate resources across campus</h2><p>Find available slots, join a waitlist, and reserve resources together.</p></div>
-  </section>
+  <p class="planning-intro">Find available slots, join a waitlist, and reserve resources together.</p>
   <nav class="planning-tabs" aria-label="Planning sections">
     {% for tab in planning_tabs %}
     <a href="{{ url_for('advanced.workspace', tab=tab) }}" class="{{ 'selected' if selected_tab == tab else '' }}" {% if selected_tab == tab %}aria-current="page"{% endif %}>{{ {'map':'Campus Map','labels':'QR Labels','forecast':'Forecast','timetable':'Timetable','availability':'Availability','waitlist':'Waitlist','bundles':'Bundles'}[tab] }}</a>
@@ -24,7 +22,7 @@
       <button class="button button-primary">Find alternatives</button>
       <button class="button" type="button" data-submit-to="/api/advanced/waitlist">Join waitlist</button>
     </form>
-    <pre class="planning-result" aria-live="polite"></pre>
+    <div class="planning-result" role="status" aria-live="polite"></div>
   </section>
 </section>
 {% endif %}
@@ -32,7 +30,7 @@
 <section class="planning-panel content-stack" {% if selected_tab != "waitlist" %}hidden{% endif %}>
   <section class="form-card">
     <div class="card-heading"><div><p class="eyebrow">New entry</p><h2>Join the waitlist</h2></div></div>
-    <p class="planning-pad">If the slot is free, it is assigned immediately. Otherwise you remain on the waitlist until it becomes available. Promotion uses priority scheduling with aging, so older requests gradually move ahead.</p>
+    <p class="planning-pad">Free slots are assigned immediately. Otherwise, requests wait for the selected time. Priority and time spent waiting determine queue position. A notification appears when a slot is assigned. Availability depends on cancellations and releases.</p>
     <form class="form-grid" data-endpoint="/api/advanced/waitlist" data-waitlist-form>
       <label>Resource<select name="resource_id" required><option value="">Choose a resource</option>{% for r in resources %}<option value="{{ r.id }}">{{ r.name }} · {{ r.location }}</option>{% endfor %}</select></label>
       <label>Date<input type="date" name="booking_date" min="{{ today }}" required></label>
@@ -57,7 +55,7 @@
       <label>End ({{ campus_zone }})<input type="time" name="end_time" required></label>
       <button class="button button-primary">Request bundle</button>
     </form>
-    <pre class="planning-result" aria-live="polite"></pre>
+    <div class="planning-result" role="status" aria-live="polite"></div>
     <button class="button" data-load="/api/advanced/bundles">Show bundles</button>
     <div id="bundle-list"></div>
   </section>
@@ -66,7 +64,8 @@
 {% if "map" in planning_tabs %}
 <section class="planning-panel content-stack" {% if selected_tab != "map" %}hidden{% endif %}>
   <section class="table-card"><div class="card-heading"><h2>Campus map</h2><span class="hint">Select a location</span></div>
-    <div id="campus-map" class="campus-map" {% if has_map_image %}style="background-image:url('{{ url_for('advanced.map_image') }}');background-size:100% 100%"{% endif %}></div><p class="planning-pad" id="map-detail" aria-live="polite"></p>
+    <div id="campus-map" class="campus-map" {% if has_map_image %}style="background-image:url('{{ url_for('advanced.map_image') }}');background-size:100% 100%"{% endif %}></div>
+    <div id="map-locations" class="map-locations" aria-label="Campus locations"></div><p class="planning-pad" id="map-detail" aria-live="polite"></p>
   </section>
 {% if current_user.role == 'admin' %}
   <section class="form-card"><h2>Campus map image</h2>
@@ -76,13 +75,14 @@
     </form>
     <p class="hint">Drag a location pin to update its position, or enter coordinates below.</p>
   </section>
-  <section class="form-card"><div class="card-heading"><h2>Place a campus location</h2></div>
+  <section class="form-card"><div class="card-heading"><h2>Place or update a campus location</h2></div>
+    <p class="hint">Select a pin and choose Edit position, or enter a location name and coordinates.</p>
     <form class="form-grid" data-endpoint="/api/advanced/map">
       <label>Location name<input name="name" required placeholder="Block A"></label>
-      <label>X (%)<input type="number" name="x" min="0" max="100" required></label>
-      <label>Y (%)<input type="number" name="y" min="0" max="100" required></label>
+      <label>X (%)<input type="number" name="x" min="0" max="100" step="any" required></label>
+      <label>Y (%)<input type="number" name="y" min="0" max="100" step="any" required></label>
       <button class="button button-primary">Save location</button>
-    </form><pre class="planning-result" aria-live="polite"></pre>
+    </form><p class="planning-result map-feedback" role="status" aria-live="polite"></p>
   </section>
 {% endif %}
 </section>
@@ -105,10 +105,21 @@
       {% for resource in initial_insights.resources %}
       <article class="forecast-card">
         <h3>{{ resource.name }}</h3>
-        <p>{{ resource.booked_hours }} booked hours · {{ resource.utilization_percent }}% of operating hours · Backtest MAE {{ resource.backtest_mae }}h · Moving average MAE {{ resource.moving_average_mae }}h · Maintenance indicator {{ resource.maintenance_risk }}/100</p>
+        <div class="forecast-metrics">
+          <span><small>Booked hours</small><strong>{{ resource.booked_hours }}h</strong></span>
+          <span><small>Utilization</small><strong>{{ resource.utilization_percent }}%</strong></span>
+          <span><small>Backtest MAE</small><strong>{{ resource.backtest_mae }}h</strong></span>
+          <span><small>Moving average MAE</small><strong>{{ resource.moving_average_mae }}h</strong></span>
+          <span><small>Maintenance indicator</small><strong>{{ resource.maintenance_risk }}/100</strong></span>
+        </div>
         <div class="forecast-bars">{% for day in resource.forecast %}
           <div><small>{{ day.date[5:] }}</small><span class="forecast-track" role="img" aria-label="{{ day.date }}: {{ day.hours }} forecast hours"><i style="height:{{ day.hours / initial_insights.forecast_scale * 100 }}%"></i></span><small>{{ day.hours }}h</small></div>
         {% endfor %}</div>
+        <details class="forecast-backtest"><summary>Compare actual and predicted hours</summary>
+          <div class="table-wrap"><table><thead><tr><th>Date</th><th>Actual</th><th>Predicted</th><th>Absolute error</th></tr></thead><tbody>
+          {% for day in resource.backtest %}<tr><td>{{ day.date }}</td><td>{{ day.actual }}h</td><td>{{ day.predicted }}h</td><td>{{ (day.actual - day.predicted)|abs|round(2) }}h</td></tr>{% endfor %}
+          </tbody></table></div>
+        </details>
       </article>
       {% else %}<p>No resources are available for forecasting yet.</p>{% endfor %}
     </div>
@@ -162,7 +173,7 @@
         </div>
       </template>
     </form>
-    <pre class="planning-result" aria-live="polite"></pre>
+    <div class="planning-result" role="status" aria-live="polite"></div>
     <button class="button" data-load="/api/advanced/timetables">Show plans</button><div id="plan-list"></div>
   </section>
 </section>

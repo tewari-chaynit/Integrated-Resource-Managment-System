@@ -17,20 +17,22 @@
   </section>
   <section class="surface">
     <h2>Operational metrics</h2>
-    <p>Average approval time · {{ metrics.average_approval_minutes if metrics.average_approval_minutes is not none else 'No data' }} minutes</p>
-    <p>Late returns · {{ metrics.late_return_rate if metrics.late_return_rate is not none else 'No data' }}%</p>
-    <p>No-shows · {{ metrics.no_show_rate if metrics.no_show_rate is not none else 'No data' }}%</p>
+    <div class="report-metric-grid">
+      <div><small>Average approval time</small><strong>{{ (metrics.average_approval_minutes|string + ' min') if metrics.average_approval_minutes is not none else 'No data' }}</strong></div>
+      <div><small>Late returns</small><strong>{{ (metrics.late_return_rate|string + '%') if metrics.late_return_rate is not none else 'No data' }}</strong></div>
+      <div><small>No-shows</small><strong>{{ (metrics.no_show_rate|string + '%') if metrics.no_show_rate is not none else 'No data' }}</strong></div>
+    </div>
   </section>
   <section class="table-card"><h2>Resource utilization</h2>
     <p>Hours within campus operating windows · {{ metrics.capacity }} available hours per resource</p>
     <div class="table-wrap"><table><thead><tr><th>Resource</th><th>Location</th><th>Bookings</th><th>Hours</th><th>Utilization</th></tr></thead>
     <tbody>{% for row in rows|sort(attribute='booked_hours',reverse=true) %}<tr>
       <td><strong>{{ row.resource.name }}</strong></td><td>{{ row.resource.location }}</td>
-      <td>{{ row.approved_bookings }}</td><td>{{ row.booked_hours }}</td><td>{{ row.utilization_percent }}%</td>
+      <td>{{ row.approved_bookings }}</td><td>{{ row.booked_hours }}</td><td><span>{{ row.utilization_percent }}%</span><meter min="0" max="100" value="{{ [row.utilization_percent,100]|min }}" aria-label="{{ row.resource.name }} utilization">{{ row.utilization_percent }}%</meter></td>
     </tr>{% endfor %}</tbody></table></div>
   </section>
   <section class="surface"><h2>Peak starts by weekday</h2>
-    <div class="table-wrap"><table><thead><tr><th>Day</th>{% for hour in range(8,19) %}<th>{{ '%02d'|format(hour) }}</th>{% endfor %}</tr></thead>
+    <div class="table-wrap heatmap-wrap"><table><thead><tr><th>Day</th>{% for hour in range(8,19) %}<th>{{ '%02d'|format(hour) }}</th>{% endfor %}</tr></thead>
       <tbody>{% for day in ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'] %}{% set d=loop.index0 %}<tr><th>{{ day }}</th>
       {% for hour in range(8,19) %}{% set n=metrics.heatmap|selectattr('weekday','equalto',d)|selectattr('hour','equalto',hour)|sum(attribute='count') %}
       <td style="background:rgba(79,70,229,{{ [0.05+n*0.12,0.65]|min }})">{{ n }}</td>{% endfor %}</tr>{% endfor %}</tbody>

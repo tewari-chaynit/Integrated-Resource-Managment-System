@@ -14,7 +14,7 @@ py -3 -m venv .venv
 .\.venv\Scripts\python.exe app.py
 ~~~
 
-Open http://127.0.0.1:5000. The local seed creates fictional campus participants and resources. The seeded accounts are admin@irms.edu, faculty@irms.edu and student@irms.edu, with password Password123!.
+Open http://127.0.0.1:5000. The local seed creates fictional campus participants and resources. The seeded accounts are admin@irms.edu, faculty@irms.edu, student@irms.edu, chaynit@irms.edu, somya@irms.edu, ojas@irms.edu and dikshit@irms.edu, with password Password123!.
 
 ## Project structure
 

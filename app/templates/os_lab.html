@@ -12,13 +12,16 @@
 {% if banker_error %}<p class="danger-text" role="alert">{{ banker_error }}</p>{% elif banker %}
 <h3>{% if banker.safe %}Safe state{% else %}Unsafe state{% endif %}</h3>
 <div class="sequence">{% for item in banker.safe_sequence %}<span>P{{ item }}</span>{% endfor %}</div>
-<small>Remaining need: {{ banker.need }}</small><small>Final available: {{ banker.final_available }}</small>
-{% endif %}</article><article class="algorithm-card"><p class="eyebrow">Deadlock detection</p><h2>{% if deadlock_cycles %}Cycle detected{% else %}No cycle detected{% endif %}</h2><p>A wait-for graph connects requesters to users holding their requested time slots.</p><code>{{ wait_graph or '{}' }}</code>{% if deadlock_cycles %}<small>Cycles: {{ deadlock_cycles }}</small>{% endif %}</article></div><section class="table-card"><div class="card-heading"><div><p class="eyebrow">Scheduling policies</p><h2>Pending-request order</h2></div></div><div class="scheduler-grid"><div><h3>First come, first served</h3>{% for item in fcfs %}<div class="queue-item"><span>{{ loop.index }}</span><strong>{{ item.resource_name }}</strong><small>{{ item.user_name }} · {{ local_datetime(item.created_at).strftime('%Y-%m-%d %H:%M') }} {{ campus_zone }}</small></div>{% else %}<p class="muted">No pending requests.</p>{% endfor %}</div><div><h3>Priority scheduling</h3>{% for item in priority %}<div class="queue-item"><span class="priority priority-{{ item.priority }}">P{{ item.priority }}</span><strong>{{ item.resource_name }}</strong><small>{{ item.user_name }} · {{ local_datetime(item.created_at).strftime('%Y-%m-%d %H:%M') }} {{ campus_zone }}</small></div>{% else %}<p class="muted">No pending requests.</p>{% endfor %}</div></div></section></section>
+<div class="vector-grid"><div><small>Final available</small><strong>{{ banker.final_available|join(' · ') }}</strong></div></div>
+{% endif %}</article><article class="algorithm-card"><p class="eyebrow">Deadlock detection</p><h2>{% if deadlock_cycles %}Cycle detected{% else %}No cycle detected{% endif %}</h2><p>A wait-for graph connects requesters to users holding their requested time slots.</p><a href="#wait-for-graph">View graph ↓</a>{% if deadlock_cycles %}{% for cycle in deadlock_cycles %}<small>{{ cycle|join(" → ") }}</small>{% endfor %}{% endif %}</article></div><section class="table-card"><div class="card-heading"><div><p class="eyebrow">Scheduling policies</p><h2>Pending-request order</h2></div></div><div class="scheduler-grid"><div><h3>First come, first served</h3>{% for item in fcfs %}<div class="queue-item"><span>{{ loop.index }}</span><strong>{{ item.resource_name }}</strong><small>{{ item.user_name }} · {{ local_datetime(item.created_at).strftime('%Y-%m-%d %H:%M') }} {{ campus_zone }}</small></div>{% else %}<p class="muted">No pending requests.</p>{% endfor %}</div><div><h3>Priority scheduling</h3>{% for item in priority %}<div class="queue-item"><span class="priority priority-{{ item.priority }}">P{{ item.priority }}</span><strong>{{ item.resource_name }}</strong><small>{{ item.user_name }} · {{ local_datetime(item.created_at).strftime('%Y-%m-%d %H:%M') }} {{ campus_zone }}</small></div>{% else %}<p class="muted">No pending requests.</p>{% endfor %}</div></div></section></section>
 <section class="surface content-stack">
   <h2>Banker safety steps</h2>
   <p class="muted">Each completed process releases its allocation into the work vector.</p>
-  <div id="banker-steps">{% for step in steps %}<details class="surface"><summary>Step {{ loop.index }} · Process P{{ step.process }}</summary>
-    <p>Work {{ step.before }} · Need {{ step.need }} · After release {{ step.after }}</p></details>{% endfor %}</div>
+  <div id="banker-steps">{% for step in steps %}<details class="surface" {% if loop.first %}open{% endif %}><summary>Step {{ loop.index }} · Process P{{ step.process }}</summary>
+    <div class="vector-grid"><div><small>Work before</small><strong>{{ step.before|join(' · ') }}</strong></div>
+      <div><small>Required need</small><strong>{{ step.need|join(' · ') }}</strong></div>
+      <div><small>Work after release</small><strong>{{ step.after|join(' · ') }}</strong></div></div>
+    </details>{% else %}<p class="muted">No safe completion steps are available for this input.</p>{% endfor %}</div>
   <form method="post" class="compact-form">
     <input type="hidden" name="mode" value="request">
     {% for key in ['available','allocated','maximum'] %}<input type="hidden" name="{{ key }}" value="{{ banker_values[key] }}">{% endfor %}
@@ -29,12 +32,16 @@
   {% if request_result %}<p>Request {{ 'granted' if request_result.granted else 'denied' }} · {{ request_result.reason }}</p>{% endif %}
 </section>
 <section class="surface content-stack">
-  <h2>Wait-for graph</h2>
+  <h2 id="wait-for-graph">Wait-for graph</h2>
+  <p class="muted">Arrows show who is waiting for whom. Red edges belong to a detected cycle.</p>
   <svg viewBox="0 0 360 310" width="360" role="img" aria-label="Wait-for graph with cycle edges highlighted">
     <defs><marker id="arrow" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto"><path d="M0 0L6 3L0 6Z" fill="#64748b"/></marker></defs>
     {% for a,b,cycle in graph_edges %}<line x1="{{ a[0] }}" y1="{{ a[1] }}" x2="{{ b[0] }}" y2="{{ b[1] }}" stroke="{{ '#dc2626' if cycle else '#64748b' }}" stroke-width="{{ 3 if cycle else 1.5 }}" marker-end="url(#arrow)"/>{% endfor %}
     {% for node, pos in graph_positions.items() %}<circle cx="{{ pos[0] }}" cy="{{ pos[1] }}" r="16" fill="#4f46e5"/><text x="{{ pos[0] }}" y="{{ pos[1]+4 }}" text-anchor="middle" fill="white" font-size="11">{{ node }}</text>{% endfor %}
   </svg>
+  <div>{% for source, targets in wait_graph.items() %}{% for target in targets %}
+    <span class="graph-edge">{{ source }} → {{ target }}</span>
+  {% endfor %}{% else %}<p class="muted">No active wait dependencies.</p>{% endfor %}</div>
 </section>
 <section class="surface content-stack">
   <h2>CPU scheduling simulator</h2>
@@ -52,6 +59,7 @@
   <div class="gantt-track">{% set total = cpu_result.chart[-1].end %}
     {% for segment in cpu_result.chart %}<span style="left:{{ segment.start / total * 100 }}%;width:{{ (segment.end-segment.start)/total*100 }}%" title="P{{ segment.process }}: {{ segment.start }}-{{ segment.end }}">P{{ segment.process }}</span>{% endfor %}
   </div>
+  <div class="gantt-legend">{% for segment in cpu_result.chart %}<span>P{{ segment.process }} · {{ segment.start }}–{{ segment.end }}</span>{% endfor %}</div>
   <p>Average waiting {{ '%.2f'|format(cpu_result.average_waiting) }} · Average turnaround {{ '%.2f'|format(cpu_result.average_turnaround) }}</p>
   {% endif %}
 </section>

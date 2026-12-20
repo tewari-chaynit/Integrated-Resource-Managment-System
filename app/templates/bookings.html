@@ -26,17 +26,23 @@
   {% endif %}
   <section class="table-card">
     <div class="card-heading"><div><p class="eyebrow">{% if current_user.role == 'admin' %}Approval queue{% else %}Your reservations{% endif %}</p><h2>{% if current_user.role == 'admin' %}All booking requests{% else %}Booking history{% endif %} <span class="count">{{ bookings|length }}</span></h2></div></div>
+    <nav class="view-toggle booking-filters" aria-label="Booking status">
+      {% for value, label in [('', 'All'), ('pending', 'Pending'), ('approved', 'Approved'), ('rejected', 'Rejected'), ('cancelled', 'Cancelled'), ('no_show', 'No show')] %}
+      <a class="{{ 'selected' if status_filter == value }}" href="{{ url_for('web.bookings', status=value) }}">{{ label }}</a>
+      {% endfor %}
+    </nav>
     {% if bookings %}
     {% if current_user.role == 'admin' %}<form id="bulk-bookings" method="post" action="{{ url_for('web.bulk_bookings') }}">
       <button class="button" name="action" value="approve">Approve selected</button>
       <button class="button" name="action" value="reject" data-confirm-click="Reject selected requests?">Reject selected</button>
     </form>{% endif %}
     <div class="table-wrap booking-table"><table>
-      <thead><tr><th>Resource</th>{% if current_user.role == 'admin' %}<th>Requested by</th>{% endif %}<th>When</th><th>Priority</th><th>Status</th><th class="align-right">Action</th></tr></thead>
-      <tbody>{% for booking in bookings %}<tr>
-        <td>{% if current_user.role == 'admin' and booking.status == 'pending' and booking.id not in bundle_ids %}
+      <thead><tr>{% if current_user.role == 'admin' %}<th>Select</th>{% endif %}<th>Resource</th>{% if current_user.role == 'admin' %}<th>Requested by</th>{% endif %}<th>When</th><th>Priority</th><th>Status</th><th class="align-right">Action</th></tr></thead>
+      <tbody>{% for booking in bookings %}<tr id="booking-{{ booking.id }}">
+        {% if current_user.role == 'admin' %}<td class="booking-select">{% if booking.status == 'pending' and booking.id not in bundle_ids %}
           <input type="checkbox" form="bulk-bookings" name="booking_ids" value="{{ booking.id }}" aria-label="Select booking {{ booking.id }}">
-          {% endif %}<strong>{{ booking.resource.name }}</strong><small>{{ booking.resource.location }}</small></td>
+          {% else %}<span class="muted">—</span>{% endif %}</td>{% endif %}
+        <td><strong>{{ booking.resource.name }}</strong><small>{{ booking.resource.location }}</small></td>
         {% if current_user.role == 'admin' %}<td><strong>{{ booking.user.name }}</strong><small>{{ booking.user.role|title }}</small></td>{% endif %}
         <td>{{ booking_datetime(booking).strftime('%d %b %Y') }}<small>{{ booking_datetime(booking).strftime('%H:%M') }}–{{ booking_datetime(booking, 'end').strftime('%H:%M') }}</small></td>
         <td><span class="priority priority-{{ booking.priority }}">P{{ booking.priority }}</span></td>
@@ -68,7 +74,7 @@
         </td>
       </tr>{% endfor %}</tbody>
     </table></div>
-    {% else %}<div class="empty-state">No booking requests yet.</div>{% endif %}
+    {% else %}<div class="empty-state">No booking requests match this view. <a href="{{ url_for('web.bookings') }}">View all bookings</a></div>{% endif %}
   </section>
 </section>
 {% endif %}

@@ -173,14 +173,14 @@ def dashboard():
     ).scalars().all()
     if current_user.role == "admin":
         stats = {
-            "resources": db.session.scalar(select(func.count(Resource.id))) or 0,
+            "resources": db.session.scalar(select(func.count(Resource.id)).where(Resource.status != "retired")) or 0,
             "pending": db.session.scalar(select(func.count(Booking.id)).where(Booking.status == "pending")) or 0,
             "maintenance": open_maintenance_count(),
             "approved": db.session.scalar(select(func.count(Booking.id)).where(Booking.status == "approved")) or 0,
         }
     else:
         stats = {
-            "resources": db.session.scalar(select(func.count(Resource.id)).where(Resource.status != "maintenance")) or 0,
+            "resources": db.session.scalar(select(func.count(Resource.id)).where(Resource.status != "retired")) or 0,
             "pending": db.session.scalar(select(func.count(Booking.id)).where(Booking.user_id == current_user.id, Booking.status == "pending")) or 0,
             "maintenance": db.session.scalar(select(func.count(Maintenance.id)).where(Maintenance.reported_by_id == current_user.id)) or 0,
             "approved": db.session.scalar(select(func.count(Booking.id)).where(Booking.user_id == current_user.id, Booking.status == "approved")) or 0,
@@ -204,7 +204,7 @@ def dashboard():
     since = utcnow() - timedelta(days=7)
     before = since - timedelta(days=7)
     measures = {
-        "resources": (Resource, Resource.status != "maintenance" if current_user.role != "admin" else None),
+        "resources": (Resource, Resource.status != "retired"),
         "pending": (Booking, (Booking.status == "pending") & (Booking.user_id == current_user.id)
                     if current_user.role != "admin" else Booking.status == "pending"),
         "maintenance": (Maintenance, Maintenance.reported_by_id == current_user.id if current_user.role != "admin"
@@ -376,9 +376,13 @@ def bookings():
     if request.args.get("view") == "calendar":
         return bookings_calendar()
     from .advanced_models import BundleItem
-    visible = db.session.execute(
-        _visible_bookings().order_by(Booking.booking_date.desc(), Booking.start_time.desc())
-    ).scalars().all()
+    status_filter = request.args.get("status", "")
+    if status_filter not in {"pending", "approved", "rejected", "cancelled", "no_show"}:
+        status_filter = ""
+    statement = _visible_bookings()
+    if status_filter:
+        statement = statement.where(Booking.status == status_filter)
+    visible = db.session.execute(statement.order_by(Booking.booking_date.desc(), Booking.start_time.desc())).scalars().all()
     bundle_ids = dict(db.session.execute(
         select(BundleItem.booking_id, BundleItem.bundle_id).where(
             BundleItem.booking_id.in_([booking.id for booking in visible]))
@@ -394,6 +398,7 @@ def bookings():
     return render_template(
         "bookings.html",
         view="list",
+        status_filter=status_filter,
         bookings=visible,
         bundle_ids=bundle_ids,
         competing=competing,

@@ -14,11 +14,17 @@
         {% if day.month == month.month %}
         <a class="day-link" href="{{ url_for('web.bookings', view='calendar', month=month.strftime('%Y-%m'), day=day.isoformat()) }}" aria-label="{{ day.strftime('%A, %d %B %Y') }}" {% if day == selected_day %}aria-current="date"{% endif %}>{{ day.day }}</a>
         {% else %}<span class="day-link">{{ day.day }}</span>{% endif %}
-        {% for booking in events.get(day, []) %}
+        {% for booking in events.get(day, [])[:2] %}
         <a class="calendar-event badge-{{ booking.status }}" href="{{ url_for('web.resource_detail', resource_id=booking.resource_id) }}">
           {{ booking_datetime(booking).strftime('%H:%M') }} · {{ booking.resource.name }}
         </a>
         {% endfor %}
+        {% if events.get(day, [])|length > 2 and day.month == month.month %}
+        <a class="calendar-more" href="{{ url_for('web.bookings', view='calendar', month=month.strftime('%Y-%m'), day=day.isoformat()) }}">+{{ events[day]|length - 2 }} more</a>
+        {% endif %}
+        {% if events.get(day, []) and day.month == month.month %}
+        <a class="calendar-mobile-count" href="{{ url_for('web.bookings', view='calendar', month=month.strftime('%Y-%m'), day=day.isoformat()) }}" aria-label="{{ events[day]|length }} bookings on {{ day }}">{{ events[day]|length }} booked</a>
+        {% endif %}
       </div>
       {% endfor %}{% endfor %}
     </div></div>

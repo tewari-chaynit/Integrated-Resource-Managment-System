@@ -6,7 +6,7 @@ from flask_login import current_user, login_required
 from sqlalchemy import select
 
 from .advanced import (change_bundle, create_bundle, generate_timetable, insights, join_waitlist,
-                       publish_timetable, recommendations)
+                       publish_timetable, recommendations, waitlist_position, waitlist_blocking_until)
 from .advanced_models import BookingBundle, CampusLocation, CampusMapImage, TimetablePlan, WaitlistEntry
 from .api import api_login_required, api_roles_required
 from .extensions import db
@@ -32,7 +32,8 @@ def waitlist_dict(entry):
     return {"id": entry.id, "resource_id": entry.resource_id, "resource_name": entry.resource.name,
             "booking_date": entry.booking_date.isoformat(), "start_time": entry.start_time.strftime("%H:%M"),
             "end_time": entry.end_time.strftime("%H:%M"), "priority": entry.priority,
-            "status": entry.status, "booking_id": entry.booking_id}
+            "status": entry.status, "booking_id": entry.booking_id,
+            "queue_position": waitlist_position(entry), "blocking_until": waitlist_blocking_until(entry)}
 
 
 def bundle_dict(bundle):

@@ -1,14 +1,16 @@
 {% extends 'base.html' %}
 {% from 'icons.html' import icon %}
-{% block page_title %}Welcome back, {{ current_user.name.split(' ')[0] }}{% endblock %}
+{% from 'notification_links.html' import destination with context %}
+{% block page_title %}Welcome back, {{ 'Administrator' if current_user.name == 'System Administrator' else current_user.name.split(' ')[0] }}{% endblock %}
 {% block content %}
 <section class="dashboard-grid" aria-label="Campus overview">
   <div class="dashboard-stats">
     {% for key, label, glyph in [('resources', 'Resources', 'box'), ('pending', 'Pending requests', 'calendar'), ('maintenance', 'Open maintenance reports' if current_user.role == 'admin' else 'My reports', 'tool'), ('approved', 'Approved bookings', 'chart')] %}
     <article class="stat-card">
+      <a class="stat-card-link" aria-label="Open {{ label }}" href="{{ url_for('web.resources') if key == 'resources' else url_for('web.maintenance') if key == 'maintenance' else url_for('web.bookings', status=key) }}"></a>
       <div class="stat-top"><span class="stat-icon">{{ icon(glyph) }}</span><span class="stat-label">{{ label }}</span></div>
       <strong class="stat-value">{{ stats[key] }}</strong>
-      <small class="stat-trend">{{ '+' if trends[key] > 0 else '' }}{{ trends[key] }} vs previous 7 days</small>
+      <small class="stat-trend">{{ '+' if trends[key] > 0 else '' }}{{ trends[key] }} vs prior 7 days · new records</small>
     </article>
     {% endfor %}
   </div>
@@ -51,7 +53,7 @@
   <aside class="surface dash-feed">
     <div class="card-heading"><h2>Activity feed</h2><a href="{{ url_for('web.notifications') }}">View all →</a></div>
     {% for item in feed %}
-    <div class="feed-item"><span class="feed-dot {{ 'unread' if not item.is_read }}"></span><div><strong>{{ item.title }}</strong><small>{{ local_datetime(item.created_at).strftime('%d %b, %H:%M') }} {{ campus_zone }}</small></div></div>
+    <div class="feed-item"><span class="feed-dot {{ 'unread' if not item.is_read }}"></span><div><a href="{{ destination(item)|trim }}"><strong>{{ item.title }}</strong></a><small>{{ local_datetime(item.created_at).strftime('%d %b, %H:%M') }} {{ campus_zone }}</small></div></div>
     {% else %}<div class="empty-state">{{ icon('bell') }}<strong>No recent notifications</strong><a href="{{ url_for('web.notifications') }}">Open notifications →</a></div>{% endfor %}
   </aside>
   {% if current_user.role == 'admin' %}

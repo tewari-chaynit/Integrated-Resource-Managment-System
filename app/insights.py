@@ -1,12 +1,12 @@
 """Operating-hours demand estimates and holdout evaluation."""
 from collections import defaultdict
-from datetime import timedelta
+from datetime import datetime, time, timedelta
 from math import ceil
 from statistics import mean
 
 from sqlalchemy import select
 
-from .campus_time import booking_datetime, campus_today, operating_hours, operating_overlap
+from .campus_time import booking_datetime, campus_today, campus_zone, operating_hours, operating_overlap
 from .extensions import db
 from .models import Booking, Resource, utcnow
 
@@ -46,8 +46,9 @@ def calculate_insights(days=56, horizon=7):
         local_start, local_end = booking_datetime(booking), booking_datetime(booking, "end")
         if start <= first < today:
             for hour in range(24):
-                left = max(local_start, local_start.replace(hour=hour, minute=0, second=0, microsecond=0))
-                right = min(local_end, local_start.replace(hour=hour, minute=0, second=0, microsecond=0) + timedelta(hours=1))
+                hour_start = datetime.combine(first, time(hour), campus_zone())
+                left = max(local_start, hour_start)
+                right = min(local_end, hour_start + timedelta(hours=1))
                 if right > left:
                     peak_hours[hour] += (right - left).total_seconds() / 3600
     capacity = sum(operating_hours(day) for day in dates)
@@ -69,6 +70,8 @@ def calculate_insights(days=56, horizon=7):
                      "booked_hours": round(sum(values), 2), "available_hours": capacity,
                      "utilization_percent": round(sum(values) / capacity * 100, 2) if capacity else 0,
                      "forecast": [{"date": day.isoformat(), "hours": value} for day, value in zip(future, forecast)],
+                     "backtest": [{"date": day.isoformat(), "actual": round(actual, 2), "predicted": predicted}
+                                  for day, actual, predicted in zip(holdout, values[-7:], backtest)],
                      "backtest_mae": round(mae, 2), "moving_average_mae": round(baseline_mae, 2),
                      "maintenance_risk": min(100, open_count*35 + len(reports)*10 + overdue*15),
                      "open_reports": open_count})

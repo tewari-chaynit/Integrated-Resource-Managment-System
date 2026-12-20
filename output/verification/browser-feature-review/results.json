@@ -1,0 +1,520 @@
+[
+  {
+    "feature": "Admin Dashboard",
+    "result": "PASS",
+    "url": "/dashboard",
+    "screenshot": "screenshots/admin-dashboard.png",
+    "detail": ""
+  },
+  {
+    "feature": "Admin Notifications",
+    "result": "PASS",
+    "url": "/notifications",
+    "screenshot": "screenshots/admin-notifications.png",
+    "detail": ""
+  },
+  {
+    "feature": "Admin Resources",
+    "result": "PASS",
+    "url": "/resources",
+    "screenshot": "screenshots/admin-resources.png",
+    "detail": ""
+  },
+  {
+    "feature": "Admin Bookings",
+    "result": "PASS",
+    "url": "/bookings",
+    "screenshot": "screenshots/admin-bookings.png",
+    "detail": ""
+  },
+  {
+    "feature": "Admin Allocations",
+    "result": "PASS",
+    "url": "/allocations",
+    "screenshot": "screenshots/admin-allocations.png",
+    "detail": ""
+  },
+  {
+    "feature": "Admin Maintenance",
+    "result": "PASS",
+    "url": "/maintenance",
+    "screenshot": "screenshots/admin-maintenance.png",
+    "detail": ""
+  },
+  {
+    "feature": "Admin Planning",
+    "result": "PASS",
+    "url": "/advanced",
+    "screenshot": "screenshots/admin-planning.png",
+    "detail": ""
+  },
+  {
+    "feature": "Admin Reports",
+    "result": "PASS",
+    "url": "/reports",
+    "screenshot": "screenshots/admin-reports.png",
+    "detail": ""
+  },
+  {
+    "feature": "Admin Audit history",
+    "result": "PASS",
+    "url": "/audit",
+    "screenshot": "screenshots/admin-audit-history.png",
+    "detail": ""
+  },
+  {
+    "feature": "Admin Campus Team",
+    "result": "PASS",
+    "url": "/team",
+    "screenshot": "screenshots/admin-campus-team.png",
+    "detail": ""
+  },
+  {
+    "feature": "Admin OS Lab",
+    "result": "PASS",
+    "url": "/os-lab",
+    "screenshot": "screenshots/admin-os-lab.png",
+    "detail": ""
+  },
+  {
+    "feature": "Student Dashboard",
+    "result": "PASS",
+    "url": "/dashboard",
+    "screenshot": "screenshots/student-dashboard.png",
+    "detail": ""
+  },
+  {
+    "feature": "Student Notifications",
+    "result": "PASS",
+    "url": "/notifications",
+    "screenshot": "screenshots/student-notifications.png",
+    "detail": ""
+  },
+  {
+    "feature": "Student Resources",
+    "result": "PASS",
+    "url": "/resources",
+    "screenshot": "screenshots/student-resources.png",
+    "detail": ""
+  },
+  {
+    "feature": "Student Bookings",
+    "result": "PASS",
+    "url": "/bookings",
+    "screenshot": "screenshots/student-bookings.png",
+    "detail": ""
+  },
+  {
+    "feature": "Student Allocations",
+    "result": "PASS",
+    "url": "/allocations",
+    "screenshot": "screenshots/student-allocations.png",
+    "detail": ""
+  },
+  {
+    "feature": "Student Maintenance",
+    "result": "PASS",
+    "url": "/maintenance",
+    "screenshot": "screenshots/student-maintenance.png",
+    "detail": ""
+  },
+  {
+    "feature": "Student Planning",
+    "result": "PASS",
+    "url": "/advanced",
+    "screenshot": "screenshots/student-planning.png",
+    "detail": ""
+  },
+  {
+    "feature": "Faculty Dashboard",
+    "result": "PASS",
+    "url": "/dashboard",
+    "screenshot": "screenshots/faculty-dashboard.png",
+    "detail": ""
+  },
+  {
+    "feature": "Faculty Resources",
+    "result": "PASS",
+    "url": "/resources",
+    "screenshot": "screenshots/faculty-resources.png",
+    "detail": ""
+  },
+  {
+    "feature": "Faculty Bookings",
+    "result": "PASS",
+    "url": "/bookings",
+    "screenshot": "screenshots/faculty-bookings.png",
+    "detail": ""
+  },
+  {
+    "feature": "Faculty Maintenance",
+    "result": "PASS",
+    "url": "/maintenance",
+    "screenshot": "screenshots/faculty-maintenance.png",
+    "detail": ""
+  },
+  {
+    "feature": "Faculty Planning",
+    "result": "PASS",
+    "url": "/advanced",
+    "screenshot": "screenshots/faculty-planning.png",
+    "detail": ""
+  },
+  {
+    "feature": "Planning Availability",
+    "result": "PASS",
+    "url": "/advanced?tab=availability",
+    "screenshot": "screenshots/planning-availability.png",
+    "detail": ""
+  },
+  {
+    "feature": "Planning Waitlist",
+    "result": "PASS",
+    "url": "/advanced?tab=waitlist",
+    "screenshot": "screenshots/planning-waitlist.png",
+    "detail": ""
+  },
+  {
+    "feature": "Planning Bundles",
+    "result": "PASS",
+    "url": "/advanced?tab=bundles",
+    "screenshot": "screenshots/planning-bundles.png",
+    "detail": ""
+  },
+  {
+    "feature": "Planning Campus Map",
+    "result": "PASS",
+    "url": "/advanced?tab=map",
+    "screenshot": "screenshots/planning-campus-map.png",
+    "detail": ""
+  },
+  {
+    "feature": "Planning QR Labels",
+    "result": "PASS",
+    "url": "/advanced?tab=labels",
+    "screenshot": "screenshots/planning-qr-labels.png",
+    "detail": ""
+  },
+  {
+    "feature": "Planning Forecast",
+    "result": "PASS",
+    "url": "/advanced?tab=forecast",
+    "screenshot": "screenshots/planning-forecast.png",
+    "detail": ""
+  },
+  {
+    "feature": "Planning Timetable",
+    "result": "PASS",
+    "url": "/advanced?tab=timetable",
+    "screenshot": "screenshots/planning-timetable.png",
+    "detail": ""
+  },
+  {
+    "feature": "Resource filters and views",
+    "result": "PASS",
+    "url": "/resources?view=grid&q=Engineering&type=&location=&status=",
+    "screenshot": "screenshots/resource-filters-and-views.png",
+    "detail": ""
+  },
+  {
+    "feature": "Saved resource filters",
+    "result": "PASS",
+    "url": "/resources?view=grid&q=Engineering&type=&location=&status=",
+    "screenshot": "screenshots/saved-resource-filters.png",
+    "detail": ""
+  },
+  {
+    "feature": "Resource detail",
+    "result": "PASS",
+    "url": "/resources/1",
+    "screenshot": "screenshots/resource-detail.png",
+    "detail": ""
+  },
+  {
+    "feature": "Resource management page",
+    "result": "PASS",
+    "url": "/resources/1/edit",
+    "screenshot": "screenshots/resource-management-page.png",
+    "detail": ""
+  },
+  {
+    "feature": "Create resource",
+    "result": "PASS",
+    "url": "/resources",
+    "screenshot": "screenshots/create-resource.png",
+    "detail": ""
+  },
+  {
+    "feature": "Save resource changes",
+    "result": "PASS",
+    "url": "/resources",
+    "screenshot": "screenshots/save-resource-changes.png",
+    "detail": ""
+  },
+  {
+    "feature": "Booking calendar navigation",
+    "result": "PASS",
+    "url": "/bookings?view=calendar",
+    "screenshot": "screenshots/booking-calendar-navigation.png",
+    "detail": ""
+  },
+  {
+    "feature": "Global search",
+    "result": "PASS",
+    "url": "/search?q=Engineering",
+    "screenshot": "screenshots/global-search.png",
+    "detail": ""
+  },
+  {
+    "feature": "Profile page",
+    "result": "PASS",
+    "url": "/profile",
+    "screenshot": "screenshots/profile-page.png",
+    "detail": ""
+  },
+  {
+    "feature": "Dark mode",
+    "result": "PASS",
+    "url": "/profile",
+    "screenshot": "screenshots/dark-mode.png",
+    "detail": ""
+  },
+  {
+    "feature": "Command palette",
+    "result": "PASS",
+    "url": "/advanced",
+    "screenshot": "screenshots/command-palette.png",
+    "detail": ""
+  },
+  {
+    "feature": "Campus map pin details",
+    "result": "PASS",
+    "url": "/advanced?tab=map",
+    "screenshot": "screenshots/campus-map-pin-details.png",
+    "detail": ""
+  },
+  {
+    "feature": "Add campus location",
+    "result": "PARTIAL",
+    "url": "/advanced?tab=map",
+    "screenshot": "screenshots/add-campus-location.png",
+    "detail": "Location saved and appeared after reload. The map did not refresh immediately. See [before refresh](screenshots/add-campus-location-before-refresh.png)."
+  },
+  {
+    "feature": "Move campus map pin",
+    "result": "PASS",
+    "url": "/advanced?tab=map",
+    "screenshot": "screenshots/move-campus-map-pin.png",
+    "detail": ""
+  },
+  {
+    "feature": "Upload campus map image",
+    "result": "PASS",
+    "url": "/advanced?tab=map",
+    "screenshot": "screenshots/upload-campus-map-image.png",
+    "detail": ""
+  },
+  {
+    "feature": "Printable QR label",
+    "result": "PASS",
+    "url": "/advanced/resources/9/label.svg",
+    "screenshot": "screenshots/printable-qr-label.png",
+    "detail": ""
+  },
+  {
+    "feature": "Resource check-in page",
+    "result": "PASS",
+    "url": "/advanced/resources/1/scan",
+    "screenshot": "screenshots/resource-check-in-page.png",
+    "detail": ""
+  },
+  {
+    "feature": "QR scanner page",
+    "result": "PASS",
+    "url": "/scan",
+    "screenshot": "screenshots/qr-scanner-page.png",
+    "detail": ""
+  },
+  {
+    "feature": "API reference page",
+    "result": "PASS",
+    "url": "/docs",
+    "screenshot": "screenshots/api-reference-page.png",
+    "detail": ""
+  },
+  {
+    "feature": "Waitlist refresh",
+    "result": "PASS",
+    "url": "/advanced?tab=waitlist",
+    "screenshot": "screenshots/waitlist-refresh.png",
+    "detail": ""
+  },
+  {
+    "feature": "Bundle list",
+    "result": "PASS",
+    "url": "/advanced?tab=bundles",
+    "screenshot": "screenshots/bundle-list.png",
+    "detail": ""
+  },
+  {
+    "feature": "Forecast refresh",
+    "result": "PASS",
+    "url": "/advanced?tab=forecast",
+    "screenshot": "screenshots/forecast-refresh.png",
+    "detail": ""
+  },
+  {
+    "feature": "OS CPU simulation",
+    "result": "PASS",
+    "url": "/os-lab",
+    "screenshot": "screenshots/os-cpu-simulation.png",
+    "detail": ""
+  },
+  {
+    "feature": "Banker calculator",
+    "result": "PASS",
+    "url": "/os-lab",
+    "screenshot": "screenshots/banker-calculator.png",
+    "detail": ""
+  },
+  {
+    "feature": "Banker resource request",
+    "result": "PASS",
+    "url": "/os-lab",
+    "screenshot": "screenshots/banker-resource-request.png",
+    "detail": ""
+  },
+  {
+    "feature": "Reports filters and exports",
+    "result": "PASS",
+    "url": "/reports?start=2026-11-20&end=2026-12-19",
+    "screenshot": "screenshots/reports-filters-and-exports.png",
+    "detail": ""
+  },
+  {
+    "feature": "Audit filters",
+    "result": "PASS",
+    "url": "/audit?actor=&action=&entity=&start=&end=",
+    "screenshot": "screenshots/audit-filters.png",
+    "detail": ""
+  },
+  {
+    "feature": "Mark notification read",
+    "result": "PASS",
+    "url": "/notifications",
+    "screenshot": "screenshots/mark-notification-read.png",
+    "detail": ""
+  },
+  {
+    "feature": "Student submit booking",
+    "result": "PASS",
+    "url": "/bookings",
+    "screenshot": "screenshots/student-submit-booking.png",
+    "detail": ""
+  },
+  {
+    "feature": "Admin approve booking",
+    "result": "PASS",
+    "url": "/bookings",
+    "screenshot": "screenshots/admin-approve-booking.png",
+    "detail": ""
+  },
+  {
+    "feature": "Student join waitlist",
+    "result": "PASS",
+    "url": "/advanced?tab=waitlist",
+    "screenshot": "screenshots/student-join-waitlist.png",
+    "detail": ""
+  },
+  {
+    "feature": "Cancel and promote waitlist",
+    "result": "PASS",
+    "url": "/advanced?tab=waitlist",
+    "screenshot": "screenshots/cancel-and-promote-waitlist.png",
+    "detail": ""
+  },
+  {
+    "feature": "Withdraw waitlist entry",
+    "result": "PASS",
+    "url": "/advanced?tab=waitlist",
+    "screenshot": "screenshots/withdraw-waitlist-entry.png",
+    "detail": ""
+  },
+  {
+    "feature": "Booking calendar export",
+    "result": "PASS",
+    "url": "/bookings",
+    "screenshot": "screenshots/booking-calendar-export.png",
+    "detail": ""
+  },
+  {
+    "feature": "Recurring booking request",
+    "result": "PASS",
+    "url": "/bookings",
+    "screenshot": "screenshots/recurring-booking-request.png",
+    "detail": ""
+  },
+  {
+    "feature": "Bulk reject bookings",
+    "result": "PASS",
+    "url": "/bookings",
+    "screenshot": "screenshots/bulk-reject-bookings.png",
+    "detail": ""
+  },
+  {
+    "feature": "Student request suggested slot",
+    "result": "FAIL",
+    "url": "/advanced?tab=availability",
+    "screenshot": "screenshots/student-request-suggested-slot.png",
+    "detail": "Locator.wait_for: Timeout 6000ms exceeded. | Browser alert: Cannot read properties of undefined (reading 'value')"
+  },
+  {
+    "feature": "Student report maintenance",
+    "result": "PASS",
+    "url": "/maintenance",
+    "screenshot": "screenshots/student-report-maintenance.png",
+    "detail": ""
+  },
+  {
+    "feature": "Update maintenance status",
+    "result": "PASS",
+    "url": "/maintenance",
+    "screenshot": "screenshots/update-maintenance-status.png",
+    "detail": ""
+  },
+  {
+    "feature": "Allocate and return resource",
+    "result": "PASS",
+    "url": "/allocations",
+    "screenshot": "screenshots/allocate-and-return-resource.png",
+    "detail": ""
+  },
+  {
+    "feature": "Request and approve bundle",
+    "result": "PASS",
+    "url": "/advanced?tab=bundles",
+    "screenshot": "screenshots/request-and-approve-bundle.png",
+    "detail": ""
+  },
+  {
+    "feature": "Generate and publish timetable",
+    "result": "PASS",
+    "url": "/advanced?tab=timetable",
+    "screenshot": "screenshots/generate-and-publish-timetable.png",
+    "detail": ""
+  },
+  {
+    "feature": "Retire resource",
+    "result": "PASS",
+    "url": "/resources",
+    "screenshot": "screenshots/retire-resource.png",
+    "detail": ""
+  },
+  {
+    "feature": "Mobile navigation",
+    "result": "PASS",
+    "url": "/bookings",
+    "screenshot": "screenshots/mobile-navigation.png",
+    "detail": ""
+  }
+]

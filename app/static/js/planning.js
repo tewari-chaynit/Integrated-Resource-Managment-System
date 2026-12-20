@@ -26,7 +26,7 @@
     return result;
   };
   const show = (node, result) => {
-    if (node) node.textContent = typeof result === "string" ? result : JSON.stringify(result, null, 2);
+    if (node) node.textContent = result;
   };
   const button = (label, action) => {
     const node = element("button", label);
@@ -113,7 +113,10 @@
       buttons.forEach(button => { button.disabled = true; });
       try {
         const result = await request(url, formData(form));
-        if (!result.recommendations) show(output, result);
+        if (url === "/api/advanced/map") {
+          renderMap(result.locations, form.elements.name.value.trim());
+          show(output, "Location saved successfully.");
+        } else if (!result.recommendations) show(output, "Changes saved successfully.");
         if (result.entry && url.endsWith("/waitlist")) {
           const entry = result.entry;
           show(output, entry.status === "promoted"
@@ -145,7 +148,10 @@
             show(output, "Plan #" + result.id + " published.");
           }));
         }
-        if (result.bundle) await load("/api/advanced/bundles");
+        if (result.bundle) {
+          show(output, "Bundle #" + result.bundle.id + " · " + result.bundle.status + ".");
+          await load("/api/advanced/bundles");
+        }
         if (result.recommendations) {
           output.replaceChildren(element("strong", "Available alternatives"));
           if (!result.recommendations.length) output.append(element("p", "No matching slots found."));
@@ -159,10 +165,18 @@
               for (const key of ["resource_id", "booking_date", "start_time", "end_time"]) {
                 form.elements[key].value = key === "resource_id" ? slot[key] : local[key];
               }
+              form.elements.start_time.focus();
             }));
             row.append(button("Request slot", async () => {
-              const booking = await request("/api/bookings", {...slot, priority: form.elements.priority.value});
-              show(output, "Booking request #" + booking.booking.id + " submitted.");
+              try {
+                const booking = await request("/api/bookings", {...slot, priority: form.elements.priority?.value || 3});
+                show(output, "Booking #" + booking.booking.id + " · " + booking.booking.status + ". ");
+                const link = element("a", "View bookings");
+                link.href = "/bookings#booking-" + booking.booking.id;
+                output.append(link);
+              } catch (error) {
+                row.append(element("small", error.message));
+              }
             }));
             output.append(row);
           });
@@ -188,8 +202,14 @@
         const row = element("div");
         row.className = "recommendation-row";
         const local = localSlot(entry);
-        row.append(element("span", entry.resource_name + " · " + local.booking_date + " · " +
-          local.start_time + "–" + local.end_time + " " + zone + " · " + entry.status));
+          row.append(element("span", entry.resource_name + " · " + local.booking_date + " · " +
+            local.start_time + "–" + local.end_time + " " + zone + " · " + entry.status +
+            (entry.queue_position ? " · Queue position " + entry.queue_position : "")));
+          if (entry.blocking_until) {
+            const until = new Intl.DateTimeFormat("en-GB", {timeZone: zone, dateStyle: "medium", timeStyle: "short"})
+              .format(new Date(entry.blocking_until));
+            row.append(element("small", "Current booking blocks the slot until " + until + " " + zone));
+          }
         if (entry.status === "waiting") {
           row.append(button("Withdraw", async () => {
             await request(url + "/" + entry.id + "/withdraw", {});
@@ -201,6 +221,7 @@
     } else if (url.endsWith("/bundles")) {
       const root = document.querySelector("#bundle-list");
       root.replaceChildren();
+      if (!data.bundles.length) root.append(element("p", "No resource bundles yet."));
       for (const bundle of data.bundles) {
         const row = element("p", "Bundle #" + bundle.id + " · " + bundle.status + " · " +
           bundle.bookings.map(b => b.resource_name).join(", ") + " ");
@@ -216,8 +237,17 @@
       const root = document.querySelector("#plan-list");
       root.replaceChildren();
       for (const plan of data.plans) {
-        const row = element("div", plan.name + (plan.published ? " · Published" : ""));
-        row.append(element("pre", JSON.stringify(plan.entries, null, 2)));
+        const row = element("article");
+        row.className = "forecast-card";
+        row.append(element("h3", plan.name + (plan.published ? " · Published" : "")));
+        for (const entry of plan.entries.scheduled || []) {
+          const local = localSlot(entry);
+          row.append(element("p", entry.cohort + " · Resource #" + entry.resource_id + " · " +
+            local.booking_date + " " + local.start_time + "–" + local.end_time + " " + zone));
+        }
+        for (const entry of plan.entries.unscheduled || []) {
+          row.append(element("p", "Unscheduled · " + entry.cohort + " · " + entry.resource_type));
+        }
         if (!plan.published && !plan.entries.unscheduled.length) row.append(button("Publish", async () => {
           await request(url + "/" + plan.id + "/publish", {});
           await load(url);
@@ -229,15 +259,22 @@
       root.replaceChildren(element("p", data.method));
       root.append(element("p", "Forecast scale · 0–" + data.forecast_scale + " hours per day"));
       const peaks = data.peak_hours.slice(0, 5).map(p => String(p.hour).padStart(2, "0") + ":00");
-      root.append(element("p", "Peak hours (UTC): " + (peaks.join(", ") || "No history")));
+      root.append(element("p", "Peak hours (" + zone + "): " + (peaks.join(", ") || "No history")));
       for (const resource of data.resources) {
         const card = element("article");
         card.className = "forecast-card";
         card.append(element("h3", resource.name));
-        card.append(element("p", resource.booked_hours + " booked hours · " +
-          resource.utilization_percent + "% of operating hours · MAE " + resource.backtest_mae +
-          "h vs " + resource.moving_average_mae + "h moving average · Maintenance indicator " +
-          resource.maintenance_risk + "/100 · " + resource.open_reports + " open reports"));
+        const metrics = element("div");
+        metrics.className = "forecast-metrics";
+        for (const [label, value] of [["Booked hours", resource.booked_hours + "h"],
+          ["Utilization", resource.utilization_percent + "%"], ["Backtest MAE", resource.backtest_mae + "h"],
+          ["Moving average MAE", resource.moving_average_mae + "h"],
+          ["Maintenance indicator", resource.maintenance_risk + "/100"]]) {
+          const item = element("span");
+          item.append(element("small", label), element("strong", value));
+          metrics.append(item);
+        }
+        card.append(metrics);
         const bars = element("div");
         bars.className = "forecast-bars";
         for (const day of resource.forecast) {
@@ -253,6 +290,29 @@
           bars.append(item);
         }
         card.append(bars);
+        const comparison = element("details");
+        comparison.className = "forecast-backtest";
+        comparison.append(element("summary", "Compare actual and predicted hours"));
+        const table = element("table");
+        const head = element("thead"), header = element("tr"), body = element("tbody");
+        for (const title of ["Date", "Actual", "Predicted", "Absolute error"]) header.append(element("th", title));
+        head.append(header);
+        for (const day of resource.backtest) {
+          const row = element("tr");
+          [day.date, day.actual + "h", day.predicted + "h", Math.abs(day.actual - day.predicted).toFixed(2) + "h"]
+            .forEach((value, index) => {
+              const cell = element("td", value);
+              cell.dataset.label = ["Date", "Actual", "Predicted", "Absolute error"][index];
+              row.append(cell);
+            });
+          body.append(row);
+        }
+        table.append(head, body);
+        const wrap = element("div");
+        wrap.className = "table-wrap";
+        wrap.append(table);
+        comparison.append(wrap);
+        card.append(comparison);
         root.append(card);
       }
     }
@@ -262,15 +322,52 @@
   }));
   const map = document.querySelector("#campus-map");
   if (!map) return;
-  request("/api/advanced/map").then(data => {
-    if (!data.locations.length) {
+  function renderMap(locations, selectedName) {
+    map.replaceChildren();
+    const list = document.querySelector("#map-locations");
+    list.replaceChildren();
+    if (!locations.length) {
       map.append(element("p", "An administrator can place campus locations."));
     }
-    data.locations.forEach(loc => {
-      const pin = button(loc.name, () => {
-        const detail = document.querySelector("#map-detail");
-        detail.textContent = loc.name + " · " + loc.resources.map(r => r.name + " (" + r.status + ")").join(", ");
+    const detail = document.querySelector("#map-detail");
+    const selectLocation = loc => {
+      detail.replaceChildren(element("strong", loc.name), element("span", " · "));
+      if (!loc.resources.length) detail.append(element("span", "No linked resources"));
+      loc.resources.forEach((resource, index) => {
+        if (index) detail.append(element("span", ", "));
+        const link = element("a", resource.name + " (" + resource.status + ")");
+        link.href = "/resources/" + resource.id;
+        detail.append(link);
       });
+      const editForm = document.querySelector('form[data-endpoint="/api/advanced/map"]');
+      if (editForm) {
+        const edit = button("Edit position", () => {
+          for (const key of ["name", "x", "y"]) editForm.elements[key].value = loc[key];
+          editForm.scrollIntoView({block: "center", behavior: "smooth"});
+          editForm.elements.x.focus();
+        });
+        detail.append(element("span", " "), edit);
+      }
+      map.querySelectorAll("button").forEach(pin => {
+        pin.setAttribute("aria-pressed", String(pin.dataset.locationName === loc.name));
+      });
+      list.querySelectorAll("button").forEach(item => {
+        item.setAttribute("aria-pressed", String(item.dataset.locationName === loc.name));
+      });
+    };
+    locations.forEach((loc, index) => {
+      const pin = button(loc.name, () => selectLocation(loc));
+      pin.classList.add("map-pin");
+      pin.dataset.locationName = loc.name;
+      pin.setAttribute("aria-label", loc.name);
+      pin.title = loc.name;
+      pin.replaceChildren(element("span", loc.name), element("span", String(index + 1)));
+      pin.lastChild.className = "pin-number";
+      const item = button((index + 1) + " · " + loc.name, () => selectLocation(loc));
+      item.dataset.locationName = loc.name;
+      item.setAttribute("aria-pressed", "false");
+      list.append(item);
+      pin.setAttribute("aria-pressed", "false");
       pin.style.left = loc.x + "%";
       pin.style.top = loc.y + "%";
       if (document.querySelector('#planning[data-admin="true"]')) {
@@ -279,6 +376,11 @@
       }
       map.append(pin);
     });
+    const selected = locations.find(loc => loc.name === selectedName);
+    if (selected) selectLocation(selected);
+  }
+  request("/api/advanced/map").then(data => {
+    renderMap(data.locations);
     if (document.querySelector('#planning[data-admin="true"]')) {
       map.addEventListener("dragover", event => event.preventDefault());
       map.addEventListener("drop", async event => {
@@ -288,8 +390,8 @@
         const x = Math.max(0, Math.min(100, (event.clientX-rect.left)/rect.width*100));
         const y = Math.max(0, Math.min(100, (event.clientY-rect.top)/rect.height*100));
         try {
-          await request("/api/advanced/map", {name, x, y});
-          location.reload();
+          const result = await request("/api/advanced/map", {name, x, y});
+          renderMap(result.locations, name);
         } catch (error) { document.querySelector("#map-detail").textContent = error.message; }
       });
     }

@@ -96,6 +96,24 @@ if (userMenu) {
   });
 }
 
+const searchToggle = document.querySelector(".mobile-search-toggle");
+if (searchToggle) {
+  const form = document.querySelector("#global-search-form");
+  const setSearch = open => {
+    document.body.classList.toggle("mobile-search-open", open);
+    searchToggle.setAttribute("aria-expanded", String(open));
+    searchToggle.setAttribute("aria-label", open ? "Close search" : "Open search");
+    if (open) form.querySelector("input").focus();
+  };
+  searchToggle.addEventListener("click", () => setSearch(searchToggle.getAttribute("aria-expanded") !== "true"));
+  document.addEventListener("keydown", event => {
+    if (event.key === "Escape" && searchToggle.getAttribute("aria-expanded") === "true") {
+      setSearch(false); searchToggle.focus();
+    }
+  });
+  matchMedia("(min-width: 768px)").addEventListener("change", () => setSearch(false));
+}
+
 const palette = document.querySelector(".command-palette");
 if (palette) {
   const input = palette.querySelector("input"), results = palette.querySelector(".command-results");

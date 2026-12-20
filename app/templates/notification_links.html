@@ -1,0 +1,6 @@
+{% macro destination(item) -%}
+{% if item.related_entity == 'booking' and item.related_id %}{{ url_for('web.bookings') }}#booking-{{ item.related_id }}
+{% elif item.related_entity == 'maintenance' and item.related_id %}{{ url_for('web.maintenance') }}#maintenance-{{ item.related_id }}
+{% elif item.related_entity == 'allocation' and item.related_id %}{{ url_for('web.allocations') }}#allocation-{{ item.related_id }}
+{% else %}{{ url_for('web.notifications') }}{% endif %}
+{%- endmacro %}

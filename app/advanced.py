@@ -38,6 +38,7 @@ def delete_resource(resource):
 
 
 def recommendations(data):
+    from .campus_time import booking_within_operating_hours
     resource_id, day, start, end, _ = parse_booking_data(data)
     requested = db.session.get(Resource, resource_id)
     if not requested:
@@ -61,6 +62,8 @@ def recommendations(data):
                 candidate = datetime.combine(candidate_day, start) + timedelta(hours=shift)
                 finish = candidate + duration
                 if finish.date() != candidate_day or candidate < utcnow():
+                    continue
+                if not booking_within_operating_hours(candidate_day, candidate.time(), finish.time()):
                     continue
                 if any(datetime.combine(b.booking_date, b.start_time) < finish + buffer and
                        datetime.combine(b.booking_date, b.end_time) > candidate - buffer for b in booked):
@@ -98,13 +101,44 @@ def join_waitlist(user, data):
     return entry
 
 
+def waitlist_order(entries, now=None):
+    now = now or utcnow()
+    return sorted(entries, key=lambda e: (e.priority - max(0, (now - e.created_at).days), e.created_at, e.id))
+
+
+def waitlist_position(entry):
+    if entry.status != "waiting":
+        return None
+    peers = db.session.scalars(select(WaitlistEntry).where(
+        WaitlistEntry.resource_id == entry.resource_id, WaitlistEntry.status == "waiting",
+        WaitlistEntry.booking_date == entry.booking_date,
+        WaitlistEntry.start_time < entry.end_time, WaitlistEntry.end_time > entry.start_time)).all()
+    return next((i for i, peer in enumerate(waitlist_order(peers), 1) if peer.id == entry.id), None)
+
+
+def waitlist_blocking_until(entry):
+    if entry.status != "waiting":
+        return None
+    start = datetime.combine(entry.booking_date, entry.start_time)
+    end = datetime.combine(entry.booking_date, entry.end_time)
+    buffer = timedelta(minutes=max(0, current_app.config["BOOKING_BUFFER_MINUTES"]))
+    bookings = db.session.scalars(select(Booking).where(
+        Booking.resource_id == entry.resource_id, Booking.status == "approved",
+        Booking.booking_date >= entry.booking_date - timedelta(days=1),
+        Booking.booking_date <= entry.booking_date + timedelta(days=1))).all()
+    conflicts = [datetime.combine(b.booking_date, b.end_time) + buffer for b in bookings
+                 if datetime.combine(b.booking_date, b.start_time) < end + buffer
+                 and datetime.combine(b.booking_date, b.end_time) > start - buffer]
+    return max(conflicts).isoformat() + "Z" if conflicts else None
+
+
 def promote_waitlist(resource_id, allow_late=False):
     """Promote eligible requests in priority and age order."""
     entries = db.session.scalars(select(WaitlistEntry).where(
         WaitlistEntry.resource_id == resource_id, WaitlistEntry.status == "waiting"
     ).order_by(WaitlistEntry.created_at, WaitlistEntry.id)).all()
     now = utcnow()
-    entries.sort(key=lambda e: (e.priority - max(0, (now - e.created_at).days), e.created_at, e.id))
+    entries = waitlist_order(entries, now)
     for entry_id in [entry.id for entry in entries]:
         try:
             entry = db.session.scalar(select(WaitlistEntry).where(

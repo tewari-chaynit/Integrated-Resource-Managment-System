@@ -20,6 +20,8 @@ def test_waitlist_joins_withdraws_and_promotes_when_slot_opens(client, app):
     client.post("/api/auth/login", json={"email": student.email, "password": "CampusPassword123!"})
     joined = client.post("/api/advanced/waitlist", json=slot)
     assert joined.status_code == 201 and joined.json["entry"]["status"] == "waiting"
+    assert joined.json["entry"]["queue_position"] == 1
+    assert joined.json["entry"]["blocking_until"].endswith("Z")
     assert client.post("/api/advanced/waitlist", json=slot).status_code == 409
     entry_id = joined.json["entry"]["id"]
     withdrawn = client.post(f"/api/advanced/waitlist/{entry_id}/withdraw", json={})
@@ -30,6 +32,7 @@ def test_waitlist_joins_withdraws_and_promotes_when_slot_opens(client, app):
     entries = client.get("/api/advanced/waitlist").json["entries"]
     promoted = next(e for e in entries if e["id"] == joined.json["entry"]["id"])
     assert promoted["status"] == "promoted"
+    assert promoted["queue_position"] is None
     assert db.session.get(Booking, promoted["booking_id"]).status == "approved"
     page = client.get("/advanced?tab=waitlist").get_data(as_text=True)
     assert "data-waitlist-form" in page and "Join the waitlist" in page

@@ -23,7 +23,8 @@
   <header class="global-bar">
     <button class="drawer-toggle" type="button" aria-label="Toggle navigation" aria-expanded="true" aria-controls="main-sidebar">{{ icon('menu') }} <span class="menu-label">Menu</span></button>
     <a class="global-brand" href="{{ url_for('web.dashboard') }}"><span class="brand-mark">{{ icon('brand') }}</span><strong>IRMS</strong></a>
-    <form class="global-search" action="{{ url_for('web.search') }}" method="get" role="search">
+    <button class="mobile-search-toggle drawer-toggle" type="button" aria-label="Open search" aria-expanded="false" aria-controls="global-search-form">{{ icon('search') }}</button>
+    <form id="global-search-form" class="global-search" action="{{ url_for('web.search') }}" method="get" role="search">
       <label class="visually-hidden" for="global-query">Search campus resources and bookings</label>
       <input id="global-query" name="q" type="search" maxlength="100" placeholder="Search campus workspace" value="{{ request.args.get('q','') if request.endpoint == 'web.search' else '' }}">
       <button type="submit" aria-label="Search">{{ icon('search') }}</button>
